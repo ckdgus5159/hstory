@@ -243,6 +243,30 @@ function accounts(){
  return '<div class="pick" style="margin:16px 0">'+actions+'</div>'+rows.join('')
 }
 
+const affiliations = ['하음성', '조선대', '전남대', '본부', '북구', '광산']
+
+function affiliationFields(team = ''){
+ const custom = !!team && !affiliations.includes(team)
+ const options = affiliations.map(name =>
+  '<option'+(name===team?' selected':'')+'>'+name+'</option>'
+ ).join('')
+ return '<label>소속<select required name="team" onchange="toggleAffiliation(this)">'+
+  '<option value="" disabled'+(!team?' selected':'')+'>소속을 선택하세요</option>'+
+  options+'<option value="other"'+(custom?' selected':'')+'>기타</option></select></label>'+
+  '<div'+(custom?'':' hidden')+'><label>소속 직접 입력'+
+  '<input name="customTeam" maxlength="40" pattern=".*\\S.*" placeholder="소속명을 입력하세요" '+
+  (custom?'required':'disabled')+' value="'+esc(custom?team:'')+'"></label></div>'
+}
+
+function toggleAffiliation(select){
+ const input = select.form.elements.customTeam
+ const custom = select.value==='other'
+ input.closest('div').hidden = !custom
+ input.disabled = !custom
+ input.required = custom
+ if(custom)input.focus()
+}
+
 function member(i=-1, addManager=false){
  const m = user.members[i]
  const role = m?.role || (addManager ? 'manager' : 'representative')
@@ -254,7 +278,7 @@ function member(i=-1, addManager=false){
  const fields = '<input type="hidden" name="mode" value="'+(m?'edit':'create')+'">'+
   '<label>아이디<input name="login" required minlength="3" maxlength="30" autocomplete="off" placeholder="영문 소문자, 숫자, 밑줄, 하이픈" '+
   (m?'readonly value="'+esc(m.login)+'"':'')+'></label>'+
-  '<label>소속<input required maxlength="40" name="team" value="'+esc(m?.team||'')+'"></label>'+selector+
+  affiliationFields(m?.team)+selector+
   '<label>'+(m?'새 비밀번호':'비밀번호')+'<input type="password" minlength="10" autocomplete="new-password" name="password" '+
   (m?'placeholder="변경할 때만 입력"':'placeholder="10자 이상, 72바이트 이내" required')+'></label>'+
   '<label><input type="checkbox" name="enabled" '+(!m||m.enabled?'checked':'')+'> 사용 허용</label>'+
@@ -263,6 +287,8 @@ function member(i=-1, addManager=false){
 }
 function saveMember(f){
  const payload = Object.fromEntries(new FormData(f))
+ if(payload.team==='other') payload.team = payload.customTeam.trim()
+ delete payload.customTeam
  payload.enabled = !!payload.enabled
  const existing = user.members.find(m=>m.login===payload.login)
  if(payload.role==='manager' && existing?.role!=='manager' &&
