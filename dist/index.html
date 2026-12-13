@@ -39,6 +39,32 @@ input[type=checkbox]:disabled{opacity:.45}
 .confirmBox{width:min(370px,92%)}.confirmBox form button{flex:1;margin:0;width:auto;min-height:44px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button,.picker{transition:none}}
+.admin,.admin section{min-width:0}
+.recordTabs{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
+.recordTabs button.mini{padding:8px 14px;border-radius:30px;font-size:14px}
+.recordCard{display:flex;width:100%;text-align:left;align-items:center;gap:16px;white-space:normal;padding:18px 20px;margin:12px 0;border:1px solid #dae5ee;border-left:5px solid var(--ink);border-radius:15px;background:linear-gradient(110deg,var(--paper),#fff 72%);color:#162b44}
+.recordCard:hover{box-shadow:0 4px 14px #173a6814;border-color:var(--ink);color:#142b47}
+.recordMain,.recordMeta{display:flex;flex-direction:column;gap:5px;color:#53657b;font-size:14px;font-weight:500}
+.recordMain{flex:1;min-width:0;overflow-wrap:anywhere}.recordMeta{align-items:flex-end;font-size:13px}
+.recordTitle{font-size:18px;color:#182f49;font-weight:750}.recordTitle small{color:#667d96;margin-left:6px;font-size:13px}
+.recordCard>svg{color:#7a90a8;flex:none}
+.done{--ink:#077459;--paper:#effbf6;--chip:#cef5e6}
+.unused{--ink:#975500;--paper:#fff9ec;--chip:#ffedc3}
+.live{--ink:#035fb8;--paper:#f0f7ff;--chip:#dcedff}
+.closed{--ink:#5c677a;--paper:#f3f5f8;--chip:#e8edf2}
+.recordBadge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;background:var(--chip);color:var(--ink);font-size:13px;font-weight:700;border-radius:24px;white-space:nowrap}
+.recordBadge:before{content:"";background:currentColor;border-radius:50%;width:7px;height:7px}
+dialog:has(.recordView){width:min(710px,96%)}.recordView,.fullProof{overflow-wrap:anywhere}
+.eventReport{position:relative;border-left:2px solid #dbe8f5;padding:0 0 22px 20px;margin-left:6px;font-size:15px}
+.eventReport:first-of-type{margin-top:22px}.eventReport:last-child{border-color:transparent;padding-bottom:0}
+.eventReport:before{content:"";position:absolute;top:6px;left:-6px;width:10px;height:10px;background:#1273d0;border-radius:50%;box-shadow:0 0 0 3px #e5f2ff}
+.eventReport time{display:inline-block;font-size:13px;color:#617690;margin-left:10px}
+.eventReport .muted{margin:3px 0 7px}.eventReport ul{margin:6px 0;padding-left:20px}.issue{color:#b43c16}
+.proofGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:12px;margin-top:12px}
+.proofGrid figure{margin:0}.proofGrid figcaption{font-size:13px;color:#465f77;margin-top:5px}
+button.evidence{padding:0;overflow:hidden;background:#f0f5fb;color:#1463a5;min-height:92px;width:100%;cursor:zoom-in}
+.evidence img{display:block;object-fit:contain;max-height:230px}.fullProof{width:min(940px,95%)}.fullProof img{display:block;object-fit:contain;margin-top:14px;max-height:74vh}
+@media(max-width:650px){.recordCard{padding:13px 10px;gap:7px}.recordCard>svg{display:none}.recordMain,.recordMeta{font-size:12px}.recordTitle{font-size:16px}.recordTabs button.mini{padding:6px 10px;font-size:13px}.recordMeta{max-width:92px}.recordBadge{font-size:12px;padding:5px 8px}.recordView .line{flex-wrap:wrap}.eventReport time{display:block;margin-left:0}}
 </style>
 <header><div id=head></div></header><main id=app></main><dialog id=pop></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=5"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=6"></script></html>

@@ -25,6 +25,7 @@ create table hstory.events (
  id bigint generated always as identity primary key, booking bigint references hstory.bookings,
  login text, action text, actor text, detail jsonb, photos jsonb, logged timestamptz default now()
 );
+create index if not exists hs_events_booking_idx on hstory.events(booking,id);
 create function hstory.ints(j jsonb) returns int[] language sql immutable as $$
  select array(select distinct value::int from jsonb_array_elements_text(j) order by 1)
 $$;
@@ -164,6 +165,20 @@ begin
    tasks=array(select jsonb_array_elements_text(payload->'tasks')),guides=payload->'guides';
   return '{}';
  end if;
+ if op='records' and u.manager then
+  return coalesce((select jsonb_agg(to_jsonb(rec) order by rec.id desc) from (
+   select z1.id,z1.team,z1.r,z1.g,z1.s,z1.begins,z1.ends,z1.m,z1.p,
+    coalesce((select jsonb_agg(jsonb_build_object('id',ev.id,'action',ev.action,
+      'actor',ev.actor,'login',ev.login,'logged',ev.logged,'detail',ev.detail,
+      'keys',array(select jsonb_object_keys(ev.photos) order by 1)) order by ev.id)
+     from hstory.events ev where ev.booking=z1.id),'[]'::jsonb) as events
+   from hstory.bookings z1
+   where z1.id<coalesce((payload->>'before')::bigint,9223372036854775807)
+    and case payload->>'filter' when 'done' then z1.s=3 when 'live' then z1.s=2
+     when 'unused' then z1.s in (0,1) when 'closed' then z1.s in (4,5) else true end
+   order by z1.id desc limit 31
+  ) rec),'[]'::jsonb);
+ end if;
  if op='logs' and u.manager then
   return coalesce((select jsonb_agg(to_jsonb(e)-'photos'||jsonb_build_object('keys',array(select jsonb_object_keys(e.photos))) order by id desc)
    from (select * from hstory.events order by id desc limit 200)e),'[]');
@@ -175,6 +190,9 @@ begin
  if cardinality(people)>100 or length(people::text)>2000 then raise exception '참여자 명단을 확인하세요.';end if;
  if op='book' then
   rs:=hstory.ints(payload->'r');gs:=hstory.ints(payload->'g');
+  if cardinality(rs)>0 and (cardinality(people)<>1 or length(people[1])>60 or people[1] !~ '[^[:space:]]' or people[1] ~ '[,，、;；]') then
+   raise exception '실제 이용자 중 한 명의 이름만 입력하세요.';
+  end if;
   a:=(payload->>'begins')::timestamp;z:=(payload->>'ends')::timestamp;
   if a is null or z is null or a<localtime_kr or a>=today+15+time '02:00' or z>today+60+time '02:00' or z<=a
     or extract(epoch from a)::numeric%1800<>0 or extract(epoch from z)::numeric%1800<>0
@@ -227,7 +245,7 @@ begin
   update hstory.bookings set s=b.s,p=b.p where id=b.id;
  end if;
  insert into hstory.events(booking,login,action,actor,detail,photos)
- values(b.id,u.login,op,actor,jsonb_build_object('checks',checks,'handover',next_b.team,'people',b.p,'guest',guest,'affiliation',case when guest then guest_team end),case when op in ('enter','exit') then photos else '{}' end);
+ values(b.id,u.login,op,actor,jsonb_build_object('checks',checks,'labels',case when op='exit' then cfg.tasks end,'handover',next_b.team,'people',b.p,'guest',guest,'affiliation',case when guest then guest_team end),case when op in ('enter','exit') then photos else '{}' end);
  return jsonb_build_object('id',b.id);
 end $$;
 revoke all on function public.hs_api(text,jsonb,text) from public;
