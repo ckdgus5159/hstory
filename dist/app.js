@@ -1,0 +1,247 @@
+const paths={logo:'M2 11v3m5-8v13M12 2v20m5-16v12m5-9v5',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',book:'M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7h0',user:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2q0-5 8-5t8 5v2',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8',note:'M9 17V6l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0m12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',hall:'M3 3h18v18H3zM7 3q0 8-4 9 4 2 4 9M17 3q0 8 4 9-4 2-4 9M3 17h18',plus:'M5 12h14M12 5v14',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',admin:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
+const icon=(k,n=20)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k=='logo'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
+const rooms=['보컬방','악기방','메인홀'],states=['승인 대기','예약 완료','이용 중','반납 완료','거절','취소'],pages=['홈','예약','대여 현황','매뉴얼','입·퇴실','관리자','내 정보']
+let data=[], gear=[], teams=[], tasks=[], allowed=[], manuals=[], logs=[], user={}, now, today, start, day=0, external=false, admin=0
+let page=location.hash==='#entry'?4:0
+const app=document.getElementById('app'),pop=document.getElementById('pop')
+const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),tm=h=>(h>=24?'익일 ':'')+String(Math.floor(h)%24).padStart(2,'0')+(h%1?':30':':00'),date=d=>{let x=new Date(today+d*86400000);return (x.getUTCMonth()+1)+'월 '+x.getUTCDate()+'일 ('+'일월화수목금토'[x.getUTCDay()]+')'},btn=(t,f,c='')=>`<button type="button" class="${c}" onclick="${f}">${t}</button>`,pill=(s,c='')=>`<span class="pill ${c}">${s}</span>`,status=x=>pill(states[x.s],['orange','','green','gray','gray','gray'][x.s]),name=x=>x.r.length?x.r.map(i=>rooms[i]).join(' · '):x.g.map(i=>gear[i]).join(' · ')+' 외부 대여',time=x=>tm(x.a)+' – '+(x.end!=x.d?date(x.end)+' ':'')+tm(x.b),line=(t,u,c='',pre='')=>`<div class="line">${pre}<div class="grow"><b>${t}</b><div class="muted">${u}</div></div>${c}</div>`,box=(t,c,b='')=>`<section><div class="row"><h2>${t}</h2>${b}</div>${c||'<p class="notice">내역이 없습니다.</p>'}</section>`,ico=i=>'<span class="ico">'+icon(['mic','note','hall'][i])+'</span>',options=(l,j)=>l.map((t,i)=>`<option value="${i}" ${i==j?'selected':''}>${t}</option>`).join(''),modal=(t,c)=>{pop.innerHTML='<div class="row"><h2>'+t+'</h2>'+btn(icon('x')+'닫기','pop.close()')+'</div>'+c;pop.showModal()},go=(i,e=false)=>{navigate(i,e)},form=(body,fn,title)=>`<form onsubmit="event.preventDefault();${fn}">${body}<div class=error id=err></div><button class=blue>${title}</button></form>`
+function schedule(){return box('공간별 예약 현황',`<div class=timeline><div></div><div class=scale>${Array.from({length:8},(_,i)=>'<div>'+((start+i)%24)+'시</div>').join('')}</div>${rooms.map((r,i)=>{
+let events=data.filter(x=>x.d==day&&x.r.includes(i)&&x.s<3),cur=events.find(x=>!day&&x.a<=now&&now<x.b&&x.s<3)
+return '<div class=room>'+ico(i)+'<div><b>'+r+'</b><small>'+(cur?states[cur.s]:'예약 가능')+'</small></div></div><div class=track>'+events.filter(x=>x.a<start+8&&x.b>start).map(x=>`<button class="event ${['orange','soft','green','gray'][x.s]}" style="left:${Math.max(0,x.a-start)*12.5}%;width:calc(${(Math.min(start+8,x.b)-Math.max(start,x.a))*12.5}% - 3px)" onclick="detail(${data.indexOf(x)})">${x.s==0?'승인 대기':(teams[x.t]||states[x.s])}</button>`).join('')+(!day&&now>=start&&now<start+8?`<div class=now style="left:${(now-start)*12.5}%"><b>${i?'':user.now.slice(11,16)}</b></div>`.replace('<b></b>',''):'')+'</div>'}).join('')}</div><div class="row" style="margin-top:12px"><small>06:00 – 익일 02:00</small><div class=tools>${btn(icon('left',16),'start=Math.max(6,start-4);render()','white mini')}${btn('현재 시간','start=Math.min(18,Math.max(6,Math.floor(now)-2));day=0;render()','mini')}${btn(icon('right',16),'start=Math.min(18,start+4);render()','white mini')}</div></div>`, '<div class=tools>'+btn('‹','day=Math.max(0,day-1);render()','mini')+'<b class=date>'+(day?'':'오늘 · ')+date(day)+'</b>'+btn('›','day=Math.min(14,day+1);render()','mini')+'</div>')}
+function people(i){let x=data[i];modal('이용 인원 변경',line(name(x),time(x))+form(x.p.map((p,j)=>'<label><input type=checkbox name=person checked value="'+j+'"> '+p+'</label>').join('')+'<label>합류자 추가</label><input id=joiner placeholder="이름을 쉼표로 구분"><label>변경 처리자</label><input id=writer required pattern=".*\\S.*"><small>퇴실한 사람은 체크를 해제하세요.</small>','savePeople('+i+',this)','변경 저장'))}
+function times(id,v){return '<select id='+id+'>'+Array.from({length:41},(_,j)=>6+j/2).map(h=>'<option value='+h+(v==h?' selected':'')+'>'+tm(h)+'</option>').join('')+'</select>'}
+function checks(l,k){return '<div class=pick>'+l.map((s,i)=>external&&k=='eq'&&!allowed.includes(i)?'':`<label class="pill gray"><input type=checkbox name=${k} value="${i}" ${k=='roomId'&&i==1?'onchange="instruments.hidden=!this.checked"':''}> ${s}</label>`).join('')+'</div>'}
+function guide(){return '<h1>이용 매뉴얼</h1>'+rooms.map((t,i)=>box(t,line(['노트북 · 대형 모니터 · 에어컨','전자드럼 · 신디 2대 · 베이스 · 통기타 · 에어컨','에어컨'][i],'','',ico(i))+manuals.filter(m=>m.i==i).map(m=>line(esc(m.t),esc(m.b))).join('')+'<details style="margin-top:14px"><summary>퇴실 체크리스트</summary>'+tasks.join(' · ')+'</details>')).join('')}
+function booking(){return '<div class=row><h1>예약 신청</h1></div><div class=pick style="margin-top:16px">'+['연습실','외부 악기 대여'].map((t,i)=>btn(t,'go(1,'+!!i+')',external==!!i?'blue':'white')).join('')+'</div>'+(external?'':schedule())+box(external?'외부 대여 신청':'연습실 신청','<div class=notice>'+esc(user.team)+'　/　관리자 승인 후 이용 가능</div>'+form('<p class=muted>30분 단위 · 연습실 최대 4시간 · 진행 중인 예약 최대 3건</p><label>이용일</label><select id=dt>'+options(Array.from({length:15},(_,i)=>date(i)),day)+'</select><div class=row><div class=grow><label>시작</label>'+times('begin',suggested())+'</div><div class=grow>'+(external?'<label>반납일</label><select id=until>'+options(Array.from({length:60},(_,i)=>date(i)),day+1)+'</select>':'')+'<label>종료</label>'+times('finish',Math.min(26,suggested()+2))+'</div></div>'+(external?'':'<label>공간 선택 · 복수 선택 시 일괄 입·퇴실</label>'+checks(rooms,'roomId') )+'<div id=instruments '+(external?'':'hidden')+'><label>사용 악기</label>'+checks(gear,'eq')+'</div><label>이용 목적</label><input required id=purpose placeholder="예시) 공연 준비">'+(external?'<label>외부 사용 장소</label><input required id=place><label>수령 예정자</label><input id=taker required>':'<label>참여 예정자</label>'+''+'<input id=extra placeholder="참여자 이름은 쉼표로 구분">'),'applyBooking(this)','승인 요청'))}
+const endpoint='https://asbsiylomrpjvaixywph.supabase.co/rest/v1/rpc/hs_api'
+const publishable='sb_publishable_Ea8RhrPupxfCCOJ20DsmcQ_zjTx71BS'
+async function api(op,payload={}){
+ const response=await fetch(endpoint,{method:'POST',headers:{apikey:publishable,'Content-Type':'application/json'},
+  body:JSON.stringify({op,payload,ticket:sessionStorage.hs||''})})
+ const result=await response.json()
+ if(!response.ok || result?.error)throw Error(result.error||result.message||'저장에 실패했습니다.')
+ return result
+}
+let busy=false, timer
+function toast(s){
+ clearTimeout(timer)
+ $('msg').textContent=s
+ timer=setTimeout(()=>$('msg').textContent='',5000)
+}
+const millis=86400000
+function serial(d,h){return new Date(today+(d+h/24)*millis).toISOString().slice(0,19)}
+function hours(t){return (Date.parse(t+'Z')-today)/3600000}
+function suggested(){return day?10:Math.min(25.5,Math.max(6,Math.floor(now*2+1)/2))}
+async function refresh(){
+ const result=await api('list')
+ user=result
+ today=Date.parse(user.today+'T00:00:00Z')
+ now=hours(user.now)
+ start??=Math.min(18,Math.max(6,Math.floor(now)-2))
+ gear=user.gear.map(esc)
+ tasks=user.tasks.map(esc)
+ allowed=user.allowed
+ manuals=user.guides
+ teams=user.rows.map(x=>esc(x.team||''))
+ data=user.rows.map((x,t)=>{
+  const from=hours(x.begins), to=hours(x.ends)
+  const d=Math.floor((from-2)/24), end=Math.ceil((to-2)/24)-1
+  return {...x,t,d,end,a:from-24*d,b:to-24*end,p:(x.p||[]).map(esc),m:esc(x.m||'')}
+ })
+ if(!user.login){sessionStorage.removeItem('hs');logs=[]}
+ if(user.manager&&page===5&&admin===1)logs=await api('logs')
+ render()
+}
+async function act(fn,success=''){
+ if(busy)return
+ busy=true
+ const button=document.activeElement
+ if(button?.tagName==='BUTTON')button.disabled=true
+ try{
+  await fn()
+  pop.close()
+  await refresh()
+  if(success)toast(success)
+ }catch(e){
+  const error=pop.open?pop.querySelector('.error'):app.querySelector('.error')
+  const message=/fetch|network|JSON/i.test(e.message)?'연결을 확인하고 새로고침하세요. 사진 전송이 계속 실패하면 관리자에게 연락하세요.':e.message
+  if(error)error.textContent=message
+  else toast(message)
+ }finally{busy=false;if(button)button.disabled=false}
+}
+function navigate(i,e=false){
+ if(busy)return
+ pop.close()
+ page=i;external=e
+ if(page!==4&&location.hash)history.replaceState(null,'',location.pathname)
+ render()
+ scrollTo(0,0)
+ if([0,2,4,5].includes(i))act(async()=>{})
+}
+function render(){
+ $('head').innerHTML='<button class="brand" onclick="go(0)">'+icon('logo',28)+'H.story</button><nav>'+
+ pages.slice(0,4).map((t,i)=>btn('<span class=mobile>'+icon(['home','cal','list','book'][i])+'</span>'+t,'go('+i+')',page===i?'on':'')).join('')+'</nav><div class=tools>'+
+ btn(icon('qr',18)+'입·퇴실','go(4)','soft')+(user.manager?btn('관리','go(5)'):'')+btn(user.login?'내 정보':'로그인',user.login?'go(6)':'login()','white')+'</div>'
+ app.innerHTML=(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 대표자 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
+ '<footer>H.story　·　한국 시간 '+user.now.slice(11,16)+' 기준 '+btn('새로고침','act(async()=>{})','link')+'</footer>'
+}
+function home(){
+ const current=data.find(x=>x.mine&&x.r.length&&x.s===2)||data.find(x=>x.mine&&x.s<2&&hours(x.ends)>now)
+ const hero='<section class=hero><div>'+pill(date(0))+'<h2>'+(current?name(current):'오늘의 연습실')+'</h2><p>'+
+ (current?states[current.s]+' · '+date(current.d)+' '+time(current):'보컬방 · 악기방 · 메인홀 　06:00 – 익일 02:00')+'</p>'+
+ (current?btn('내 예약 보기','detail('+current.t+')','blue'):btn('연습실 예약','go(1)','blue'))+btn('악기 대여','go(1,true)','white')+
+ '</div><img src="studio.webp" alt="햇빛이 비치는 합주실과 기타, 드럼"></section>'
+ return hero+schedule()+'<div class=split>'+box('내 예약',user.login?rows(x=>x.mine&&x.s<3):btn('로그인하고 예약 확인','login()','soft'),btn('전체 보기','go(2)','link'))+
+ box('공용 악기',gear.map((g,i)=>{
+  const loan=data.find(x=>x.g.includes(i)&&x.s===2)
+  return line(g,loan?'반납 예정 · '+date(loan.end)+' '+tm(loan.b):'악기방',pill(loan?'사용 중':allowed.includes(i)?'외부 대여 가능':'실내 전용',loan?'orange':'gray'),ico(1))
+ }).join(''))+'</div>'
+}
+function rows(test,mode){
+ return data.filter(test).map(x=>{
+  const i=x.t
+  let actions=btn('상세','detail('+i+')','mini white')
+  if(mode==='qr'){
+   if(x.s===2)actions=(x.r.length?btn('인원 변경','people('+i+')','mini white'):'')+btn(x.r.length?'퇴실':'반납','check('+i+')','blue mini')
+   else if(hours(x.begins)<=now+1/6)actions=btn(x.r.length?'입실':'수령','check('+i+')','blue mini')
+  }
+  if(mode==='admin'&&x.s===0)actions+=btn('거절','change('+i+',4)','white mini')+btn('승인','change('+i+',1)','blue mini')
+  return line(name(x)+' · '+teams[i],date(x.d)+' '+time(x),status(x)+actions)
+ }).join('')
+}
+function detail(i){
+ const x=data[i]
+ const can=x.mine||user.manager
+ modal(name(x),line(teams[i]||'공간 현황',date(x.d)+' · '+time(x),status(x))+
+ (x.m?line('이용 목적',x.m):'')+(x.g.length?line('사용 악기',x.g.map(j=>gear[j]).join(', ')):'')+
+ (x.p.length?line('참여자',x.p.join(', ')):'')+(can&&x.s<2?btn('예약 취소','change('+i+',5)','white wide'):'')+
+ (can&&[1,2].includes(x.s)?btn('입·퇴실 / 반납','go(4)','blue wide'):'')+'<div class=error></div>')
+}
+function change(i,s){
+ if(confirm(name(data[i])+' 예약을 '+({1:'승인',4:'거절',5:'취소'})[s]+'하시겠어요?'))
+ act(()=>api(({1:'approve',4:'reject',5:'cancel'})[s],{id:data[i].id}),'처리했습니다.')
+}
+function historyPage(){
+ return '<h1>대여 현황</h1>'+box('현재 이용 중',rows(x=>x.s===2),btn('입·퇴실','go(4)','link'))+box('신청 및 예약',rows(x=>x.s<2))+box('지난 기록',rows(x=>x.s>2))
+}
+function login(){
+ modal('H.story 로그인',form('<label>아이디<input name=login required autocomplete=username></label><label>비밀번호<input name=password required type=password autocomplete=current-password></label>','signIn(this)','로그인'))
+}
+function signIn(f){
+ act(async()=>{sessionStorage.hs=(await api('login',Object.fromEntries(new FormData(f)))).ticket},'로그인했습니다.')
+}
+function profile(){
+ return '<div class=narrow>'+box('내 정보',line(esc(user.login),esc(user.team))+
+ btn('로그아웃','logout()','white')+form('<label>현재 비밀번호<input type=password name=old required></label><label>새 비밀번호<input name=password type=password minlength=10 required></label>','updatePassword(this)','비밀번호 변경 후 로그아웃'))+'</div>'
+}
+function logout(){act(async()=>{await api('logout');sessionStorage.removeItem('hs');page=0;logs=[]})}
+function updatePassword(f){act(async()=>{await api('password',Object.fromEntries(new FormData(f)));page=0},'변경했습니다. 다시 로그인하세요.')}
+function names(input){return (input||'').split(',').map(x=>x.trim()).filter(Boolean)}
+function applyBooking(f){
+ const get=k=>new FormData(f).getAll(k).map(Number)
+ const d=+$('dt').value,r=get('roomId'),g=external||r.includes(1)?get('eq'):[]
+ const payload={r,g,begins:serial(d,+$('begin').value),ends:serial(external?+$('until').value:d,+$('finish').value),m:$('purpose').value,
+ p:names($('extra')?.value),place:$('place')?.value,taker:$('taker')?.value}
+ act(async()=>{await api('book',payload);page=2},'승인을 요청했습니다.')
+}
+function savePeople(i,f){
+ const p=new FormData(f).getAll('person').map(j=>user.rows[i].p[j]).concat(names($('joiner').value))
+ act(()=>api('people',{id:data[i].id,p:[...new Set(p)],actor:$('writer').value}),'인원 변경 완료')
+}
+function qr(){
+ const available=x=>(x.mine||user.manager)&&(x.s===2||x.s===1&&x.d===0&&hours(x.ends)>now)
+ return '<div class=narrow><h1>입·퇴실</h1><p class=muted>시작 10분 전부터 입실할 수 있습니다.</p>'+box('오늘의 연습',rows(x=>available(x)&&x.r.length,'qr'))+box('외부 악기 수령 · 반납',rows(x=>available(x)&&!x.r.length,'qr'))+btn('매뉴얼 보기','go(3)','wide white')+'</div>'
+}
+function check(i){
+let x=data[i],out=x.s==2,next=data.filter(y=>y.s==1&&y.begins===x.ends&&x.r.some(j=>y.r.includes(j))),list=x.r.length?out?tasks:['에어컨 또는 장비가 켜져 있음','이전 정리 상태 불량','장비 사용이 어려움']:[out?'악기 반납 상태 확인':'악기 상태 이상']
+window.nextBookings=next
+modal(out?'일괄 반납':'입실 · 수령 확인',line(name(x),teams[x.t]+' · '+time(x))+form('<label>처리자 이름</label><input id=actor required pattern=".*\\S.*" placeholder="실제 처리자 이름">'+(out&&next.length?'<label><input type=checkbox id=pass onchange="togglePass('+i+')"> 다음 예약자에게 인계합니다</label><select hidden id=team onchange="togglePass('+i+')"><option value="">다음 예약 소속 선택</option>'+next.map(y=>'<option value="'+y.id+'">'+teams[y.t]+' · '+name(y)+'</option>').join('')+'</select><div id=feedback class=muted></div>':'')+(out?'':'<p class=notice>이상이 있는 항목만 체크하고 사진을 첨부하세요. 담당자에게도 직접 연락해 주세요.</p>')+(x.r.length?x.r:[-1]).map(j=>'<h3 style="margin-top:18px">'+(rooms[j]||name(x))+'</h3>'+list.map((t,k)=>`<div class="task" data-key="${j}_${k}" data-room="${j}" data-skip="${k==1||k==2}"><label><input type=checkbox ${out?'required':'onchange="let u=this.parentNode.nextElementSibling;u.hidden=!this.checked;u.required=this.checked"'}> ${t}</label>${!out||k<2?'<input type=file accept="image/*" '+(out?'required':'hidden')+'>':''}</div>`).join('')).join('')+'<p class=notice>사진 저장이 확인된 후 완료됩니다. 계속 실패하면 관리자에게 연락하세요.</p>','finishCheck('+i+',this)',out?'증빙 확인 후 일괄 반납':'확인 후 시작'))
+}
+function togglePass(i){let on=$('pass').checked;$('team').hidden=!on;let n=nextBookings.find(y=>String(y.id)==$('team').value);$('feedback').textContent=!on?'':n?'일치하는 공간의 에어컨·조명 항목이 면제됩니다.':'다음 예약의 소속을 정확히 선택해 주세요.'
+document.querySelectorAll('.task').forEach(t=>{t.hidden=!!(on&&n&&n.r.includes(+t.dataset.room)&&t.dataset.skip=='true');t.querySelectorAll('input').forEach(v=>v.disabled=t.hidden)})}
+
+async function compress(file){
+ const image=await createImageBitmap(file)
+ const canvas=document.createElement('canvas')
+ const scale=Math.min(1,1000/Math.max(image.width,image.height))
+ canvas.width=image.width*scale;canvas.height=image.height*scale
+ canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+ image.close()
+ return canvas.toDataURL('image/jpeg',0.72).split(',')[1]
+}
+function finishCheck(i,f){
+ const x=data[i]
+ act(async()=>{
+  const info={id:x.id,actor:$('actor').value,photos:{},checks:[]}
+  if($('pass')?.checked){
+   if(!$('team').value)throw Error('인계 소속을 선택하세요.')
+   info.pass=+$('team').value
+  }
+  for(const task of f.querySelectorAll('.task')){
+   if(task.hidden||!task.querySelector('input').checked)continue
+   const key=task.dataset.key
+   info.checks.push(key)
+   const file=task.querySelector('[type=file]')?.files[0]
+   if(file)info.photos[key]=await compress(file)
+  }
+  await api(x.s===2?'exit':'enter',info)
+ },'저장을 완료했습니다.')
+}
+function manage(){
+ if(!user.manager)return home()
+ const sections=['예약 승인','입·퇴실 기록','악기 관리','매뉴얼 편집','퇴실 항목','계정 관리','출입구 QR']
+ const menu=sections.map((t,i)=>btn(t,'admin='+i+';go(5)',i===admin?'soft':'')).join('')
+ const actions={book:'신청',approve:'승인',reject:'거절',cancel:'취소',enter:'입실·수령',exit:'퇴실·반납',people:'인원 변경'}
+ const records=logs.map((l,i)=>line('#'+l.booking+' '+actions[l.action]+' · '+esc(l.actor||l.login),
+ new Date(l.logged).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' '+esc(l.detail.handover||'')+' '+esc((l.detail.people||[]).join(', '))+
+ (l.detail.checks||[]).map(key=>{const [r,k]=String(key).split('_');return ' / '+(rooms[r]||'악기')+' '+(r==='-1'?'상태':l.action==='enter'?['전원','정리','고장'][k]:tasks[k])}).join(''),
+ l.keys.map((_,j)=>btn('사진 '+(j+1),'photo('+i+','+j+')','mini soft')).join(''))).join('')
+ const sectionsHtml=[
+ rows(x=>x.s===0,'admin')+'<h3>승인된 예약</h3>'+rows(x=>x.s===1),
+ records,
+ gear.map((g,i)=>line(g,'외부 대여 허용','<input type=checkbox '+(allowed.includes(i)?'checked':'')+' onchange="setAllowed('+i+',this.checked)">')).join('')+btn('악기 추가','edit(0)','soft wide'),
+ manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
+ tasks.map((t,i)=>line(t,i<2?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
+ user.members.map((m,i)=>line(esc(m.login),esc(m.team)+(m.enabled?'':' · 중지'),m.login===user.login?'':btn('수정','member('+i+')'))).join('')+btn('대표자 추가','member()','wide soft'),
+ '<img style="width:min(100%,320px)" src="entry.svg" alt="출입구 QR"><a href="entry.svg" download>QR 저장</a>'
+ ]
+ return '<h1>관리자</h1><div class=admin><aside>'+menu+'</aside>'+box(sections[admin],sectionsHtml[admin])+'</div>'
+}
+async function photo(i,j){
+ try{
+  const l=logs[i],src=await api('photo',{id:l.id,key:l.keys[j]})
+  modal('증빙 사진','<img alt="증빙" src="data:image/jpeg;base64,'+esc(src)+'">')
+ }catch(e){toast(e.message)}
+}
+function config(patch){
+ act(()=>api('config',{gear:user.gear,allowed,tasks:user.tasks,guides:manuals,...patch}),'저장했습니다.')
+}
+function setAllowed(i,on){config({allowed:on?[...allowed,i]:allowed.filter(j=>j!==i)})}
+function edit(k,i=-1){
+ const m=manuals[i]
+ modal(['악기','매뉴얼','퇴실 항목'][k],form('<label>이름 또는 제목<input id=itemTitle maxlength=60 required value="'+(k===2?tasks[i]||'':k===1?esc(m?.t||''):'')+'"></label>'+
+ (k===1?'<label>공간<select id=where>'+options(rooms,m?.i)+'</select></label><label>내용<textarea required id=bodyText>'+esc(m?.b||'')+'</textarea></label>':''),'storeItem('+k+','+i+')','저장'))
+}
+function storeItem(k,i){
+ const field=['gear','guides','tasks'][k],items=[...user[field]],title=$('itemTitle').value.trim()
+ if(!title)return
+ items[i<0?items.length:i]=k===1?{t:title,b:$('bodyText').value,i:+$('where').value}:title
+ config({[field]:items})
+}
+function member(i){
+ const m=user.members[i]
+ modal('대표자 계정',form('<label>아이디<input name=login pattern="[a-z0-9_\\-]{3,30}" required placeholder="영문 소문자, 숫자 등 3~30자" '+(m?'readonly value="'+esc(m.login)+'"':'')+'></label><label>소속<input required maxlength=40 name=team value="'+esc(m?.team||'')+'"></label><label>비밀번호<input type=password minlength=10 autocomplete=new-password name=password '+(m?'placeholder="변경할 때만 입력"':'required')+'></label><label><input type=checkbox name=enabled '+(!m||m.enabled?'checked':'')+'> 사용 허용</label>','saveMember(this)','저장'))
+}
+function saveMember(f){
+ const data=Object.fromEntries(new FormData(f))
+ act(()=>api('member',{...data,enabled:!!data.enabled}),'계정을 저장했습니다.')
+}
+async function boot(){
+ app.innerHTML='<p class=notice>연습실 일정을 불러오고 있습니다.</p>'
+ try{await refresh()}catch(e){
+ app.innerHTML=box('H.story','<p>일정을 불러올 수 없습니다. '+esc(e.message)+'</p>'+btn('다시 연결','boot()','soft'))
+ }
+}
+boot()
+setInterval(()=>{if(user.now&&!busy&&!pop.open&&[0,2,4].includes(page)&&!document.hidden)act(async()=>{})},60000)
+
