@@ -1,4 +1,4 @@
-const paths={logo:'M2 11v3m5-8v13M12 2v20m5-16v12m5-9v5',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',book:'M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7h0',user:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2q0-5 8-5t8 5v2',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8',note:'M9 17V6l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0m12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',hall:'M3 3h18v18H3zM7 3q0 8-4 9 4 2 4 9M17 3q0 8 4 9-4 2-4 9M3 17h18',plus:'M5 12h14M12 5v14',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',admin:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
+const paths={camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',logo:'M2 11v3m5-8v13M12 2v20m5-16v12m5-9v5',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',book:'M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7h0',user:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2q0-5 8-5t8 5v2',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8',note:'M9 17V6l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0m12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',hall:'M3 3h18v18H3zM7 3q0 8-4 9 4 2 4 9M17 3q0 8 4 9-4 2-4 9M3 17h18',plus:'M5 12h14M12 5v14',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',admin:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
 const icon=(k,n=20)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k=='logo'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
 const rooms=['보컬방','악기방','메인홀'],states=['승인 대기','예약 완료','이용 중','반납 완료','거절','취소'],pages=['홈','예약','대여 현황','매뉴얼','입·퇴실','관리자','내 정보']
 let data=[], gear=[], teams=[], tasks=[], allowed=[], manuals=[], logs=[], user={}, now, today, start, day=0, external=false, admin=0
@@ -125,8 +125,8 @@ function detail(i){
  (x.p.length?line('참여자',x.p.join(', ')):'')+(can&&x.s<2?btn('예약 취소','change('+i+',5)','white wide'):'')+
  (can&&[1,2].includes(x.s)?btn('입·퇴실 / 반납','go(4)','blue wide'):'')+'<div class=error></div>')
 }
-function change(i,s){
- if(confirm(name(data[i])+' 예약을 '+({1:'승인',4:'거절',5:'취소'})[s]+'하시겠어요?'))
+async function change(i,s){
+ if(await askUser(name(data[i])+' 예약을 '+({1:'승인',4:'거절',5:'취소'})[s]+'하시겠어요?'))
  act(()=>api(({1:'approve',4:'reject',5:'cancel'})[s],{id:data[i].id}),'처리했습니다.')
 }
 function historyPage(){
@@ -207,12 +207,84 @@ function qr(){
  const available=x=>(x.mine||user.manager)&&(x.s===2||x.s===1&&x.d===0&&hours(x.ends)>now)
  return '<div class=narrow><h1>입·퇴실</h1><p class=muted>시작 10분 전부터 입실할 수 있습니다.</p>'+box('오늘의 연습',rows(x=>available(x)&&x.r.length,'qr'))+box('외부 악기 수령 · 반납',rows(x=>available(x)&&!x.r.length,'qr'))+btn('매뉴얼 보기','go(3)','wide white')+'</div>'
 }
+function photoField(out){
+ return `<div class="upload" ${out?'':'hidden'}>
+  <label class="picker">${icon('camera')}<span>사진 촬영 또는 선택</span>
+    <input type="file" accept="image/*" ${out?'required':'disabled'} onchange="previewPhoto(this)">
+  </label>
+  <img alt="선택한 사진 미리보기" hidden>
+  <div class="photoActions" hidden><span role="status"></span>
+   <button class="white mini" type="button" onclick="clearPhoto(this.closest('.upload'))">사진 삭제</button>
+  </div>
+ </div>`
+}
+function clearPhoto(box){
+ const input=box.querySelector('input'),img=box.querySelector('img')
+ input.value=''
+ input.setCustomValidity('')
+ img.hidden=true
+ img.removeAttribute('src')
+ box.querySelector('.photoActions').hidden=true
+ box.querySelector('.picker span').textContent='사진 촬영 또는 선택'
+}
+function toggleIssue(check){
+ const box=check.closest('.task').querySelector('.upload')
+ box.hidden=!check.checked
+ const input=box.querySelector('input')
+ input.disabled=box.hidden
+ input.required=check.checked
+ if(box.hidden)clearPhoto(box)
+}
+function previewPhoto(input){
+ const box=input.closest('.upload'),img=box.querySelector('img'),file=input.files[0]
+ if(!file)return clearPhoto(box)
+ const url=URL.createObjectURL(file),probe=new Image()
+ input.setCustomValidity('사진을 불러오는 중입니다.')
+ img.hidden=true
+ box.querySelector('.photoActions').hidden=false
+ const status=box.querySelector('[role=status]')
+ status.textContent='사진을 확인하고 있습니다.'
+ probe.onload=probe.onerror=()=>{
+  URL.revokeObjectURL(url)
+  if(input.files[0]!==file||!input.isConnected)return
+  if(!probe.naturalWidth){
+   clearPhoto(box)
+   input.setCustomValidity('열 수 없는 사진입니다. 다른 사진을 선택하세요.')
+   input.reportValidity()
+   return
+  }
+  probe.alt=img.alt
+  img.replaceWith(probe)
+  input.setCustomValidity('')
+  box.querySelector('.picker span').textContent='사진 다시 선택'
+  status.textContent='제출 전에 사진을 확인하세요.'
+ }
+ probe.src=url
+}
+function taskRow(room,title,k,out){
+ const photo=!out||k===0
+ return `<div class="task" data-key="${room}_${k}" data-room="${room}" data-skip="${k===1||k===2}">
+  <label><input type="checkbox" ${out?'required':'onchange="toggleIssue(this)"'}> ${title}</label>
+  ${photo?photoField(out):''}</div>`
+}
+function askUser(message){
+ const dialog=document.createElement('dialog')
+ dialog.className='confirmBox'
+ dialog.innerHTML='<h2>확인</h2><p></p><form method="dialog"><button class="white" value="cancel">돌아가기</button><button class="blue" value="yes">확인</button></form>'
+ dialog.querySelector('p').textContent=message
+ document.body.append(dialog)
+ return new Promise(resolve=>{
+  dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='yes')}
+  dialog.showModal()
+ })
+}
+
 function check(i){
 let x=data[i],out=x.s==2,next=door?(x.following||[]):data.filter(y=>y.s==1&&y.begins===x.ends&&x.r.some(j=>y.r.includes(j))),list=x.r.length?out?tasks:['에어컨 또는 장비가 켜져 있음','이전 정리 상태 불량','장비 사용이 어려움']:[out?'악기 반납 상태 확인':'악기 상태 이상']
 window.nextBookings=next
 const identity=door?affiliationFields('', 'affiliation'):''
 const confirmation=door?'<label><input type="checkbox" required id="confirmed"> 모든 공간의 점검 내용을 확인했습니다.</label>':''
-modal(door?doorLabel+' 체크리스트':out?'일괄 반납':'입실 · 수령 확인',line(name(x),(door?date(x.d):teams[x.t])+' · '+time(x))+form(identity+'<label for="actor">이름</label><input id=actor maxlength=60 required pattern=".*\\S.*" placeholder="체크리스트 작성자 이름">'+(out&&next.length?'<label><input type=checkbox id=pass onchange="togglePass('+i+')"> 다음 예약자에게 인계합니다</label><select hidden id=team onchange="togglePass('+i+')"><option value="">다음 예약 소속 선택</option>'+next.map(y=>'<option value="'+y.id+'">'+(door?esc(y.team):teams[y.t])+' · '+name(y)+'</option>').join('')+'</select><div id=feedback class=muted></div>':'')+(out?'':'<p class=notice>이상이 있는 항목만 체크하고 사진을 첨부하세요. 담당자에게도 직접 연락해 주세요.</p>')+(x.r.length?x.r:[-1]).map(j=>'<h3 style="margin-top:18px">'+(rooms[j]||name(x))+'</h3>'+list.map((t,k)=>`<div class="task" data-key="${j}_${k}" data-room="${j}" data-skip="${k==1||k==2}"><label><input type=checkbox ${out?'required':'onchange="let u=this.parentNode.nextElementSibling;u.hidden=!this.checked;u.required=this.checked"'}> ${t}</label>${!out||k<2?'<input type=file accept="image/*" '+(out?'required':'hidden')+'>':''}</div>`).join('')).join('')+confirmation+'<p class=notice>사진 저장이 확인된 후 완료됩니다. 계속 실패하면 관리자에게 연락하세요.</p>','finishCheck('+i+',this)',door?doorLabel+' 제출':out?'증빙 확인 후 일괄 반납':'확인 후 시작'))
+modal(door?doorLabel+' 체크리스트':out?'일괄 반납':'입실 · 수령 확인',line(name(x),(door?date(x.d):teams[x.t])+' · '+time(x))+form(identity+'<label for="actor">이름</label><input id=actor maxlength=60 required pattern=".*\\S.*" placeholder="체크리스트 작성자 이름">'+(out&&next.length?'<label><input type=checkbox id=pass onchange="togglePass('+i+')"> 다음 예약자에게 인계합니다</label><select hidden id=team onchange="togglePass('+i+')"><option value="">다음 예약 소속 선택</option>'+next.map(y=>'<option value="'+y.id+'">'+(door?esc(y.team):teams[y.t])+' · '+name(y)+'</option>').join('')+'</select><div id=feedback class=muted></div>':'')+(out?'':'<p class=notice>이상이 있는 항목만 체크하고 사진을 첨부하세요. 담당자에게도 직접 연락해 주세요.</p>')+(x.r.length?x.r:[-1]).map(j=>'<h3 style="margin-top:18px">'+(rooms[j]||name(x))+'</h3>'+list.map((t,k)=>taskRow(j,t,k,out)).join('')).join('')+confirmation+(out?'<p class=notice>체크 후 사진을 첨부하세요. 제출이 완료될 때까지 창을 닫지 마세요.</p>':''),'finishCheck('+i+',this)',door?doorLabel+' 제출':out?'증빙 확인 후 일괄 반납':'확인 후 시작'))
 }
 function togglePass(i){let on=$('pass').checked;$('team').hidden=!on;let n=nextBookings.find(y=>String(y.id)==$('team').value);$('feedback').textContent=!on?'':n?'일치하는 공간의 에어컨·조명 항목이 면제됩니다.':'다음 예약의 소속을 정확히 선택해 주세요.'
 document.querySelectorAll('.task').forEach(t=>{t.hidden=!!(on&&n&&n.r.includes(+t.dataset.room)&&t.dataset.skip=='true');t.querySelectorAll('input').forEach(v=>v.disabled=t.hidden)})}
@@ -269,7 +341,7 @@ function manage(){
  records,
  gear.map((g,i)=>line(g,'외부 대여 허용','<input type=checkbox '+(allowed.includes(i)?'checked':'')+' onchange="setAllowed('+i+',this.checked)">')).join('')+btn('악기 추가','edit(0)','soft wide'),
  manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
- tasks.map((t,i)=>line(t,i<2?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
+ tasks.map((t,i)=>line(t,i===0?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
  accounts(),
  admin===6?doorPanel():''
  ]
@@ -353,14 +425,14 @@ function member(i=-1, addManager=false){
   (m?'<p class="muted">저장하면 해당 계정의 기존 로그인 세션이 종료됩니다.</p>':'')
  modal(title,form(fields,'saveMember(this)','저장'))
 }
-function saveMember(f){
+async function saveMember(f){
  const payload = Object.fromEntries(new FormData(f))
  if(payload.team==='other') payload.team = payload.customTeam.trim()
  delete payload.customTeam
  payload.enabled = !!payload.enabled
  const existing = user.members.find(m=>m.login===payload.login)
  if(payload.role==='manager' && existing?.role!=='manager' &&
-    !confirm(payload.login+' 계정에 관리자 권한을 부여할까요?'))return
+    !await askUser(payload.login+' 계정에 관리자 권한을 부여할까요?'))return
  act(()=>api('member',payload),'계정을 저장했습니다.')
 }
 async function boot(){

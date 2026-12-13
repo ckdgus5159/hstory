@@ -14,7 +14,7 @@ create table hstory.settings (
  id int primary key default 1 check(id=1), gear text[], allowed int[], tasks text[], guides jsonb default '[]'
 );
 insert into hstory.settings(gear,allowed,tasks) values
-(array['전자드럼','신디 A','신디 B','베이스','통기타'],array[1,2,3,4],array['공간 전체 정리','에어컨 종료','조명 종료','쓰레기 정리']);
+(array['전자드럼','신디 A','신디 B','베이스','통기타'],array[1,2,3,4],array['정리 사진(퇴실 직전 촬영)','에어컨 종료','조명 종료','쓰레기 정리','화장실 조명 끄기','화장실 문 잠금 확인']);
 create table hstory.bookings (
  id bigint generated always as identity primary key, owner_id text references hstory.members,
  team text not null, r int[] not null, g int[] not null, begins timestamp not null, ends timestamp not null,
@@ -159,7 +159,7 @@ begin
   return '{}';
  end if;
  if op='config' and u.manager then
-  if jsonb_array_length(payload->'tasks')<4 or jsonb_array_length(payload->'gear')<5 then raise exception '필수 항목이 누락되었습니다.';end if;
+  if jsonb_array_length(payload->'tasks')<6 or jsonb_array_length(payload->'gear')<5 then raise exception '필수 항목이 누락되었습니다.';end if;
   update hstory.settings set gear=array(select jsonb_array_elements_text(payload->'gear')),allowed=hstory.ints(payload->'allowed'),
    tasks=array(select jsonb_array_elements_text(payload->'tasks')),guides=payload->'guides';
   return '{}';
@@ -211,7 +211,7 @@ begin
       if waived then continue;end if;
       valid_keys:=array_append(valid_keys,item);
       if op='exit' and not coalesce(checks ? item,false) then raise exception '필수 점검 항목을 확인하세요.';end if;
-      if (op='exit' and k<2) or (op='enter' and checks ? item) then
+      if (op='exit' and k=0) or (op='enter' and checks ? item) then
        required_keys:=array_append(required_keys,item);
        if coalesce(photos->>item,'') !~ '^/9j/' or length(photos->>item) not between 200 and 600000 or right(encode(decode(photos->>item,'base64'),'hex'),4)<>'ffd9' then raise exception '사진 확인 실패. 재시도 후 관리자에게 연락하세요.';end if;
       end if;
