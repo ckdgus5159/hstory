@@ -28,11 +28,21 @@ create table hstory.events (
 create function hstory.ints(j jsonb) returns int[] language sql immutable as $$
  select array(select distinct value::int from jsonb_array_elements_text(j) order by 1)
 $$;
+create table hstory.door_codes (
+ action text primary key check(action in ('enter','exit')),
+ code text not null unique default encode(extensions.gen_random_bytes(24),'hex')
+);
+revoke all on hstory.door_codes from public,anon,authenticated;
+insert into hstory.door_codes(action) values ('enter'),('exit');
 create function public.hs_api(op text, payload jsonb default '{}', ticket text default '')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  localtime_kr timestamp := clock_timestamp() at time zone 'Asia/Seoul';
  today date := (localtime_kr-interval '2 hours')::date;
+ guest boolean := op in ('door_list','door_enter','door_exit');
+ direction text := case when op='door_list' then payload->>'direction' else substr(op,6) end;
+ guest_team text := btrim(payload->>'affiliation');
+ valid_keys text[] := '{}';
  target hstory.members;
  requested_role text;
  u hstory.members; b hstory.bookings; next_b hstory.bookings; cfg hstory.settings;
@@ -58,10 +68,43 @@ begin
   return jsonb_build_object('ticket',token);
  end if;
  if op='logout' then delete from hstory.sessions where digest=key_hash; return '{}'; end if;
- if op<>'list' then perform pg_advisory_xact_lock(5300913); end if;
+ if op not in ('list','door_list') then perform pg_advisory_xact_lock(5300913); end if;
  select m.* into u from hstory.sessions t join hstory.members m using(login)
  where t.digest=key_hash and t.expires>now() and m.enabled;
  select * into cfg from hstory.settings;
+ if op='door_codes' and u.manager then
+  return (select jsonb_object_agg(action,code) from hstory.door_codes);
+ end if;
+ if guest then
+  if not exists(select from hstory.door_codes where action=direction and code=payload->>'code') then
+   raise exception '현장에 부착된 QR을 다시 스캔해 주세요.';
+  end if;
+  if op='door_list' then
+   return jsonb_build_object('now',localtime_kr,'today',today,'tasks',cfg.tasks,'gear','[]'::jsonb,
+    'rows',coalesce((select jsonb_agg(jsonb_build_object(
+      'id',x.id,'r',x.r,'g','[]'::jsonb,'begins',x.begins,'ends',x.ends,'s',x.s,
+      'following',case when direction='exit' then (
+        select jsonb_agg(jsonb_build_object('id',y.id,'r',y.r,'team',y.team) order by y.id)
+        from hstory.bookings y where y.s=1 and y.begins=x.ends and y.r&&x.r
+      ) end
+     ) order by x.begins)
+     from hstory.bookings x where cardinality(x.r)>0 and (
+      (direction='enter' and x.s=1 and localtime_kr>=x.begins-interval '10 minutes' and localtime_kr<x.ends)
+      or (direction='exit' and x.s=2)
+     )),'[]'::jsonb));
+  end if;
+  if guest_team is null or guest_team !~ '[^[:space:]]' or length(guest_team)>40
+    or actor is null or actor !~ '[^[:space:]]' or length(actor)>60 then
+   raise exception '이름과 소속을 입력해 주세요.';
+  end if;
+  if payload->'confirmed' is distinct from 'true'::jsonb then raise exception '체크리스트를 확인해 주세요.';end if;
+  if direction='exit' and payload->'tasks' is distinct from to_jsonb(cfg.tasks) then
+   raise exception '점검 항목이 변경되었습니다. 새로고침 후 다시 작성해 주세요.';
+  end if;
+  u.login:=null;
+  u.manager:=false;
+  op:=direction;
+ end if;
  if op='list' then
   return jsonb_build_object('now',localtime_kr,'today',today,'gear',cfg.gear,'allowed',cfg.allowed,'tasks',cfg.tasks,
    'guides',cfg.guides,'login',u.login,'team',u.team,'manager',coalesce(u.manager,false),
@@ -77,7 +120,7 @@ begin
    'm',case when owner_id=u.login or u.manager then m end,'p',case when owner_id=u.login or u.manager then p end) order by begins)
    from hstory.bookings where (s<3 and (s=2 or ends>today)) or ((u.manager or owner_id=u.login) and ends>today-60)),'[]'));
  end if;
- if u.login is null then raise exception '로그인이 필요합니다.'; end if;
+ if u.login is null and not guest then raise exception '로그인이 필요합니다.'; end if;
  if op='password' or (op='member' and u.manager) then
   if op='password' then login_id:=u.login;
    if extensions.crypt(payload->>'old',u.pw) is distinct from u.pw then raise exception '현재 비밀번호를 확인하세요.';end if;
@@ -97,7 +140,7 @@ begin
    if target.manager and payload->>'role' is null then raise exception '화면을 새로고침하세요.'; end if;
    if requested_role='representative' and (target.login is null or target.manager)
       and (select count(*) from hstory.members where not manager)>=10 then
-    raise exception '대표자 계정은 10개까지 가능합니다. 권한 회수만 필요하면 사용 허용을 해제하세요.';
+    raise exception '예약 담당자 계정은 10개까지 가능합니다. 권한 회수만 필요하면 사용 허용을 해제하세요.';
    end if;
    if target.login is null then
     if coalesce(password_input,'')='' then raise exception '비밀번호를 입력하세요.';end if;
@@ -149,7 +192,7 @@ begin
   insert into hstory.bookings(owner_id,team,r,g,begins,ends,m,p) values(u.login,u.team,rs,gs,a,z,concat_ws(' · ',payload->>'m',payload->>'place',payload->>'taker'),people) returning * into b;
  else
   select * into b from hstory.bookings where id=(payload->>'id')::bigint for update;
-  if not found or (not u.manager and b.owner_id<>u.login) then raise exception '예약 권한을 확인하세요.';end if;
+  if not found or (guest and cardinality(b.r)=0) or (not guest and not u.manager and b.owner_id<>u.login) then raise exception '예약 권한을 확인하세요.';end if;
   if op in ('approve','reject') and u.manager and b.s=0 then b.s:=case when op='approve' then 1 else 4 end;
   elsif op='cancel' and b.s<2 then b.s:=5;
   elsif op in ('enter','exit','people') then
@@ -166,6 +209,7 @@ begin
       item:=room||'_'||k;
       waived:=coalesce(room=any(next_b.r),false) and k in (1,2);
       if waived then continue;end if;
+      valid_keys:=array_append(valid_keys,item);
       if op='exit' and not coalesce(checks ? item,false) then raise exception '필수 점검 항목을 확인하세요.';end if;
       if (op='exit' and k<2) or (op='enter' and checks ? item) then
        required_keys:=array_append(required_keys,item);
@@ -173,6 +217,9 @@ begin
       end if;
      end loop;
     end loop;
+    if jsonb_array_length(checks)>cardinality(valid_keys) or exists(
+     select from jsonb_array_elements(checks) c where jsonb_typeof(c)<>'string' or not ((c#>>'{}')=any(valid_keys))
+    ) then raise exception '선택 항목을 확인하세요.';end if;
     if exists(select from jsonb_object_keys(photos) key where not key=any(required_keys)) then raise exception '첨부 항목 오류';end if;
     b.s:=b.s+1;
    else raise exception '예약 상태 또는 입·퇴실 가능 시간을 확인하세요.';end if;
@@ -180,10 +227,9 @@ begin
   update hstory.bookings set s=b.s,p=b.p where id=b.id;
  end if;
  insert into hstory.events(booking,login,action,actor,detail,photos)
- values(b.id,u.login,op,actor,jsonb_build_object('checks',checks,'handover',next_b.team,'people',b.p),case when op in ('enter','exit') then photos else '{}' end);
+ values(b.id,u.login,op,actor,jsonb_build_object('checks',checks,'handover',next_b.team,'people',b.p,'guest',guest,'affiliation',case when guest then guest_team end),case when op in ('enter','exit') then photos else '{}' end);
  return jsonb_build_object('id',b.id);
 end $$;
 revoke all on function public.hs_api(text,jsonb,text) from public;
 grant execute on function public.hs_api(text,jsonb,text) to anon;
 notify pgrst,'reload schema';
-

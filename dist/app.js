@@ -2,7 +2,12 @@ const paths={logo:'M2 11v3m5-8v13M12 2v20m5-16v12m5-9v5',home:'M3 10l9-7 9 7v11h
 const icon=(k,n=20)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k=='logo'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
 const rooms=['보컬방','악기방','메인홀'],states=['승인 대기','예약 완료','이용 중','반납 완료','거절','취소'],pages=['홈','예약','대여 현황','매뉴얼','입·퇴실','관리자','내 정보']
 let data=[], gear=[], teams=[], tasks=[], allowed=[], manuals=[], logs=[], user={}, now, today, start, day=0, external=false, admin=0
-let page=location.hash==='#entry'?4:0
+const door = location.hash.match(/^#(enter|exit)=([a-f0-9]{48})$/)
+const doorLabel = door?.[1]==='enter'?'입실':'퇴실'
+let completed = ''
+let doorCodes
+let page=door||location.hash==='#entry'?4:0
+window.addEventListener('hashchange',()=>location.reload())
 const app=document.getElementById('app'),pop=document.getElementById('pop')
 const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),tm=h=>(h>=24?'익일 ':'')+String(Math.floor(h)%24).padStart(2,'0')+(h%1?':30':':00'),date=d=>{let x=new Date(today+d*86400000);return (x.getUTCMonth()+1)+'월 '+x.getUTCDate()+'일 ('+'일월화수목금토'[x.getUTCDay()]+')'},btn=(t,f,c='')=>`<button type="button" class="${c}" onclick="${f}">${t}</button>`,pill=(s,c='')=>`<span class="pill ${c}">${s}</span>`,status=x=>pill(states[x.s],['orange','','green','gray','gray','gray'][x.s]),name=x=>x.r.length?x.r.map(i=>rooms[i]).join(' · '):x.g.map(i=>gear[i]).join(' · ')+' 외부 대여',time=x=>tm(x.a)+' – '+(x.end!=x.d?date(x.end)+' ':'')+tm(x.b),line=(t,u,c='',pre='')=>`<div class="line">${pre}<div class="grow"><b>${t}</b><div class="muted">${u}</div></div>${c}</div>`,box=(t,c,b='')=>`<section><div class="row"><h2>${t}</h2>${b}</div>${c||'<p class="notice">내역이 없습니다.</p>'}</section>`,ico=i=>'<span class="ico">'+icon(['mic','note','hall'][i])+'</span>',options=(l,j)=>l.map((t,i)=>`<option value="${i}" ${i==j?'selected':''}>${t}</option>`).join(''),modal=(t,c)=>{pop.innerHTML='<div class="row"><h2>'+t+'</h2>'+btn(icon('x')+'닫기','pop.close()')+'</div>'+c;pop.showModal()},go=(i,e=false)=>{navigate(i,e)},form=(body,fn,title)=>`<form onsubmit="event.preventDefault();${fn}">${body}<div class=error id=err></div><button class=blue>${title}</button></form>`
 function schedule(){return box('공간별 예약 현황',`<div class=timeline><div></div><div class=scale>${Array.from({length:8},(_,i)=>'<div>'+((start+i)%24)+'시</div>').join('')}</div>${rooms.map((r,i)=>{
@@ -17,7 +22,7 @@ const endpoint='https://asbsiylomrpjvaixywph.supabase.co/rest/v1/rpc/hs_api'
 const publishable='sb_publishable_Ea8RhrPupxfCCOJ20DsmcQ_zjTx71BS'
 async function api(op,payload={}){
  const response=await fetch(endpoint,{method:'POST',headers:{apikey:publishable,'Content-Type':'application/json'},
-  body:JSON.stringify({op,payload,ticket:sessionStorage.hs||''})})
+  body:JSON.stringify({op,payload,ticket:door?'':sessionStorage.hs||''})})
  const result=await response.json()
  if(!response.ok || result?.error)throw Error(result.error||result.message||'저장에 실패했습니다.')
  return result
@@ -33,7 +38,8 @@ function serial(d,h){return new Date(today+(d+h/24)*millis).toISOString().slice(
 function hours(t){return (Date.parse(t+'Z')-today)/3600000}
 function suggested(){return day?10:Math.min(25.5,Math.max(6,Math.floor(now*2+1)/2))}
 async function refresh(){
- const result=await api('list')
+ if(door && completed){renderDoor();return}
+ const result=door ? await api('door_list',{direction:door[1],code:door[2]}) : await api('list')
  user=result
  today=Date.parse(user.today+'T00:00:00Z')
  now=hours(user.now)
@@ -48,7 +54,9 @@ async function refresh(){
   const d=Math.floor((from-2)/24), end=Math.ceil((to-2)/24)-1
   return {...x,t,d,end,a:from-24*d,b:to-24*end,p:(x.p||[]).map(esc),m:esc(x.m||'')}
  })
+ if(door){renderDoor();return}
  if(!user.login){sessionStorage.removeItem('hs');logs=[]}
+ doorCodes=user.manager&&page===5&&admin===6 ? await api('door_codes') : null
  if(user.manager&&page===5&&admin===1)logs=await api('logs')
  render()
 }
@@ -64,7 +72,7 @@ async function act(fn,success=''){
   if(success)toast(success)
  }catch(e){
   const error=pop.open?pop.querySelector('.error'):app.querySelector('.error')
-  const message=/fetch|network|JSON/i.test(e.message)?'연결을 확인하고 새로고침하세요. 사진 전송이 계속 실패하면 관리자에게 연락하세요.':e.message
+  const message=/fetch|network|JSON|decode|image data/i.test(e.message)?'연결을 확인하고 새로고침하세요. 사진 전송이 계속 실패하면 관리자에게 연락하세요.':e.message
   if(error)error.textContent=message
   else toast(message)
  }finally{busy=false;if(button)button.disabled=false}
@@ -148,14 +156,63 @@ function savePeople(i,f){
  const p=new FormData(f).getAll('person').map(j=>user.rows[i].p[j]).concat(names($('joiner').value))
  act(()=>api('people',{id:data[i].id,p:[...new Set(p)],actor:$('writer').value}),'인원 변경 완료')
 }
+function renderDoor(){
+ $('head').innerHTML='<div class="brand">'+icon('logo',28)+'H.story</div><a href="/">홈으로</a>'
+ if(completed){
+  app.innerHTML='<div class="narrow">'+box(doorLabel+' 완료',line(completed,doorLabel+' 체크리스트를 제출했습니다.',pill('저장 완료','green'))+
+   btn('다른 예약 선택','location.reload()','wide soft'))+'</div>'
+  return
+ }
+ const hint=door[1]==='enter'?'시작 10분 전부터 이용할 수 있는 승인 예약입니다.':'입실을 마친 예약입니다. 퇴실할 공간과 시간을 확인하세요.'
+ const cards=data.map(x=>line(name(x),date(x.d)+' · '+time(x),
+  btn(doorLabel+' 체크리스트','check('+x.t+')','blue'))).join('')
+ const empty='<p class="notice">지금 '+doorLabel+'할 수 있는 예약이 없습니다.</p>'
+ app.innerHTML='<div class="narrow"><h1>'+doorLabel+' 체크리스트</h1><p class="muted">'+hint+'</p>'+
+  box('예약 선택',cards||empty,btn('새로고침','boot()','link'))+'</div>'
+}
+
+function qrPoster(action,title){
+ const url=location.origin+'/#'+action+'='+doorCodes[action]
+ const qr=new StudioQR(8,0)
+ qr.addData(url)
+ qr.make()
+ const canvas=document.createElement('canvas')
+ const size=qr.modules.length
+ const unit=16
+ canvas.width=(size+8)*unit
+ canvas.height=canvas.width+156
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#fff'
+ ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.fillStyle='#102844'
+ ctx.textAlign='center'
+ ctx.font='bold 62px sans-serif'
+ ctx.fillText('H.story  '+title,canvas.width/2,90)
+ qr.modules.forEach((row,y)=>row.forEach((on,x)=>{
+  if(on)ctx.fillRect((x+4)*unit,106+(y+4)*unit,unit,unit)
+ }))
+ ctx.font='32px sans-serif'
+ ctx.fillText('스캔 후 로그인 없이 체크리스트 작성',canvas.width/2,canvas.height-26)
+ const png=canvas.toDataURL()
+ return '<div style="text-align:center"><img style="display:block;width:100%;max-width:330px;margin:auto" alt="'+title+' QR" src="'+png+'">'+
+  '<a class="link" href="'+png+'" download="Hstory-'+action+'.png">'+title+' QR 저장</a></div>'
+}
+function doorPanel(){
+ if(!doorCodes)return '<p class="muted">QR을 불러오는 중입니다.</p>'
+ return '<div class="split">'+qrPoster('enter','입실')+qrPoster('exit','퇴실')+'</div>'+
+ '<p class="notice">현장에 각 코드를 부착하세요. QR 사진이나 링크를 가진 사람은 로그인 없이 해당 체크리스트를 제출할 수 있습니다.</p>'
+}
+
 function qr(){
  const available=x=>(x.mine||user.manager)&&(x.s===2||x.s===1&&x.d===0&&hours(x.ends)>now)
  return '<div class=narrow><h1>입·퇴실</h1><p class=muted>시작 10분 전부터 입실할 수 있습니다.</p>'+box('오늘의 연습',rows(x=>available(x)&&x.r.length,'qr'))+box('외부 악기 수령 · 반납',rows(x=>available(x)&&!x.r.length,'qr'))+btn('매뉴얼 보기','go(3)','wide white')+'</div>'
 }
 function check(i){
-let x=data[i],out=x.s==2,next=data.filter(y=>y.s==1&&y.begins===x.ends&&x.r.some(j=>y.r.includes(j))),list=x.r.length?out?tasks:['에어컨 또는 장비가 켜져 있음','이전 정리 상태 불량','장비 사용이 어려움']:[out?'악기 반납 상태 확인':'악기 상태 이상']
+let x=data[i],out=x.s==2,next=door?(x.following||[]):data.filter(y=>y.s==1&&y.begins===x.ends&&x.r.some(j=>y.r.includes(j))),list=x.r.length?out?tasks:['에어컨 또는 장비가 켜져 있음','이전 정리 상태 불량','장비 사용이 어려움']:[out?'악기 반납 상태 확인':'악기 상태 이상']
 window.nextBookings=next
-modal(out?'일괄 반납':'입실 · 수령 확인',line(name(x),teams[x.t]+' · '+time(x))+form('<label>처리자 이름</label><input id=actor required pattern=".*\\S.*" placeholder="실제 처리자 이름">'+(out&&next.length?'<label><input type=checkbox id=pass onchange="togglePass('+i+')"> 다음 예약자에게 인계합니다</label><select hidden id=team onchange="togglePass('+i+')"><option value="">다음 예약 소속 선택</option>'+next.map(y=>'<option value="'+y.id+'">'+teams[y.t]+' · '+name(y)+'</option>').join('')+'</select><div id=feedback class=muted></div>':'')+(out?'':'<p class=notice>이상이 있는 항목만 체크하고 사진을 첨부하세요. 담당자에게도 직접 연락해 주세요.</p>')+(x.r.length?x.r:[-1]).map(j=>'<h3 style="margin-top:18px">'+(rooms[j]||name(x))+'</h3>'+list.map((t,k)=>`<div class="task" data-key="${j}_${k}" data-room="${j}" data-skip="${k==1||k==2}"><label><input type=checkbox ${out?'required':'onchange="let u=this.parentNode.nextElementSibling;u.hidden=!this.checked;u.required=this.checked"'}> ${t}</label>${!out||k<2?'<input type=file accept="image/*" '+(out?'required':'hidden')+'>':''}</div>`).join('')).join('')+'<p class=notice>사진 저장이 확인된 후 완료됩니다. 계속 실패하면 관리자에게 연락하세요.</p>','finishCheck('+i+',this)',out?'증빙 확인 후 일괄 반납':'확인 후 시작'))
+const identity=door?affiliationFields('', 'affiliation'):''
+const confirmation=door?'<label><input type="checkbox" required id="confirmed"> 모든 공간의 점검 내용을 확인했습니다.</label>':''
+modal(door?doorLabel+' 체크리스트':out?'일괄 반납':'입실 · 수령 확인',line(name(x),(door?date(x.d):teams[x.t])+' · '+time(x))+form(identity+'<label for="actor">이름</label><input id=actor maxlength=60 required pattern=".*\\S.*" placeholder="체크리스트 작성자 이름">'+(out&&next.length?'<label><input type=checkbox id=pass onchange="togglePass('+i+')"> 다음 예약자에게 인계합니다</label><select hidden id=team onchange="togglePass('+i+')"><option value="">다음 예약 소속 선택</option>'+next.map(y=>'<option value="'+y.id+'">'+(door?esc(y.team):teams[y.t])+' · '+name(y)+'</option>').join('')+'</select><div id=feedback class=muted></div>':'')+(out?'':'<p class=notice>이상이 있는 항목만 체크하고 사진을 첨부하세요. 담당자에게도 직접 연락해 주세요.</p>')+(x.r.length?x.r:[-1]).map(j=>'<h3 style="margin-top:18px">'+(rooms[j]||name(x))+'</h3>'+list.map((t,k)=>`<div class="task" data-key="${j}_${k}" data-room="${j}" data-skip="${k==1||k==2}"><label><input type=checkbox ${out?'required':'onchange="let u=this.parentNode.nextElementSibling;u.hidden=!this.checked;u.required=this.checked"'}> ${t}</label>${!out||k<2?'<input type=file accept="image/*" '+(out?'required':'hidden')+'>':''}</div>`).join('')).join('')+confirmation+'<p class=notice>사진 저장이 확인된 후 완료됩니다. 계속 실패하면 관리자에게 연락하세요.</p>','finishCheck('+i+',this)',door?doorLabel+' 제출':out?'증빙 확인 후 일괄 반납':'확인 후 시작'))
 }
 function togglePass(i){let on=$('pass').checked;$('team').hidden=!on;let n=nextBookings.find(y=>String(y.id)==$('team').value);$('feedback').textContent=!on?'':n?'일치하는 공간의 에어컨·조명 항목이 면제됩니다.':'다음 예약의 소속을 정확히 선택해 주세요.'
 document.querySelectorAll('.task').forEach(t=>{t.hidden=!!(on&&n&&n.r.includes(+t.dataset.room)&&t.dataset.skip=='true');t.querySelectorAll('input').forEach(v=>v.disabled=t.hidden)})}
@@ -172,7 +229,8 @@ async function compress(file){
 function finishCheck(i,f){
  const x=data[i]
  act(async()=>{
-  const info={id:x.id,actor:$('actor').value,photos:{},checks:[]}
+  const info={id:x.id,actor:$('actor').value.trim(),photos:{},checks:[]}
+  if(door && !info.actor)throw Error('이름을 입력하세요.')
   if($('pass')?.checked){
    if(!$('team').value)throw Error('인계 소속을 선택하세요.')
    info.pass=+$('team').value
@@ -184,7 +242,17 @@ function finishCheck(i,f){
    const file=task.querySelector('[type=file]')?.files[0]
    if(file)info.photos[key]=await compress(file)
   }
-  await api(x.s===2?'exit':'enter',info)
+  if(!f.isConnected||!pop.open)return
+  if(door){
+   const fields=f.elements
+   info.affiliation=(fields.namedItem('affiliation').value==='other'?fields.customTeam.value:fields.namedItem('affiliation').value).trim()
+   if(!info.affiliation)throw Error('소속을 입력하세요.')
+   info.confirmed=$('confirmed').checked
+   info.tasks=user.tasks
+   info.code=door[2]
+   await api('door_'+door[1],info)
+   completed=name(x)+' · '+time(x)
+  }else await api(x.s===2?'exit':'enter',info)
  },'저장을 완료했습니다.')
 }
 function manage(){
@@ -192,7 +260,7 @@ function manage(){
  const sections=['예약 승인','입·퇴실 기록','악기 관리','매뉴얼 편집','퇴실 항목','계정 관리','출입구 QR']
  const menu=sections.map((t,i)=>btn(t,'admin='+i+';go(5)',i===admin?'soft':'')).join('')
  const actions={book:'신청',approve:'승인',reject:'거절',cancel:'취소',enter:'입실·수령',exit:'퇴실·반납',people:'인원 변경'}
- const records=logs.map((l,i)=>line('#'+l.booking+' '+actions[l.action]+' · '+esc(l.actor||l.login),
+ const records=logs.map((l,i)=>line('#'+l.booking+' '+actions[l.action]+' · '+esc(l.actor||l.login)+(l.detail.guest?' · 현장 QR · '+esc(l.detail.affiliation):''),
  new Date(l.logged).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' '+esc(l.detail.handover||'')+' '+esc((l.detail.people||[]).join(', '))+
  (l.detail.checks||[]).map(key=>{const [r,k]=String(key).split('_');return ' / '+(rooms[r]||'악기')+' '+(r==='-1'?'상태':l.action==='enter'?['전원','정리','고장'][k]:tasks[k])}).join(''),
  l.keys.map((_,j)=>btn('사진 '+(j+1),'photo('+i+','+j+')','mini soft')).join(''))).join('')
@@ -203,7 +271,7 @@ function manage(){
  manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
  tasks.map((t,i)=>line(t,i<2?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
  accounts(),
- '<img style="width:min(100%,320px)" src="entry.svg" alt="출입구 QR"><a href="entry.svg" download>QR 저장</a>'
+ admin===6?doorPanel():''
  ]
  return '<h1>관리자</h1><div class=admin><aside>'+menu+'</aside>'+box(sections[admin],sectionsHtml[admin])+'</div>'
 }
@@ -228,11 +296,11 @@ function storeItem(k,i){
  items[i<0?items.length:i]=k===1?{t:title,b:$('bodyText').value,i:+$('where').value}:title
  config({[field]:items})
 }
-const roleNames = {developer:'개발자', manager:'관리자', representative:'예약대표자'}
+const roleNames = {developer:'개발자', manager:'관리자', representative:'예약 담당자'}
 
 function accounts(){
  const developer = user.role === 'developer'
- const actions = btn('대표자 추가','member()','white') +
+ const actions = btn('예약 담당자 추가','member()','white') +
   (developer ? btn(icon('plus',16)+'관리자 추가','member(-1,true)','blue') : '')
  const rows = user.members.map((m,i)=>{
   const editable = m.role === 'representative' || (developer && m.role === 'manager')
@@ -245,12 +313,12 @@ function accounts(){
 
 const affiliations = ['하음성', '조선대', '전남대', '본부', '북구', '광산']
 
-function affiliationFields(team = ''){
+function affiliationFields(team = '', fieldName = 'team'){
  const custom = !!team && !affiliations.includes(team)
  const options = affiliations.map(name =>
   '<option'+(name===team?' selected':'')+'>'+name+'</option>'
  ).join('')
- return '<label>소속<select required name="team" onchange="toggleAffiliation(this)">'+
+ return '<label>소속<select required name="'+fieldName+'" onchange="toggleAffiliation(this)">'+
   '<option value="" disabled'+(!team?' selected':'')+'>소속을 선택하세요</option>'+
   options+'<option value="other"'+(custom?' selected':'')+'>기타</option></select></label>'+
   '<div'+(custom?'':' hidden')+'><label>소속 직접 입력'+
@@ -274,7 +342,7 @@ function member(i=-1, addManager=false){
  const selector = user.role==='developer' ?
   '<label>권한<select name="role">'+
   ['representative','manager'].map(key=>'<option value="'+key+'" '+(key===role?'selected':'')+'>'+roleNames[key]+'</option>').join('')+
-  '</select></label><p class="muted">관리자는 예약 승인, 증빙 사진 열람, 대표자 계정 관리가 가능합니다.</p>' : ''
+  '</select></label><p class="muted">관리자는 예약 승인, 증빙 사진 열람, 예약 담당자 계정 관리가 가능합니다.</p>' : ''
  const fields = '<input type="hidden" name="mode" value="'+(m?'edit':'create')+'">'+
   '<label>아이디<input name="login" required minlength="3" maxlength="30" autocomplete="off" placeholder="영문 소문자, 숫자, 밑줄, 하이픈" '+
   (m?'readonly value="'+esc(m.login)+'"':'')+'></label>'+
@@ -302,5 +370,4 @@ async function boot(){
  }
 }
 boot()
-setInterval(()=>{if(user.now&&!busy&&!pop.open&&[0,2,4].includes(page)&&!document.hidden)act(async()=>{})},60000)
-
+setInterval(()=>{if(!completed&&user.now&&!busy&&!pop.open&&[0,2,4].includes(page)&&!document.hidden)act(async()=>{})},60000)
