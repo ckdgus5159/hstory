@@ -82,7 +82,7 @@ function render(){
  $('head').innerHTML='<button class="brand" onclick="go(0)">'+icon('logo',28)+'H.story</button><nav>'+
  pages.slice(0,4).map((t,i)=>btn('<span class=mobile>'+icon(['home','cal','list','book'][i])+'</span>'+t,'go('+i+')',page===i?'on':'')).join('')+'</nav><div class=tools>'+
  btn(icon('qr',18)+'입·퇴실','go(4)','soft')+(user.manager?btn('관리','go(5)'):'')+btn(user.login?'내 정보':'로그인',user.login?'go(6)':'login()','white')+'</div>'
- app.innerHTML=(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 대표자 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
+ app.innerHTML=(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
  '<footer>H.story　·　한국 시간 '+user.now.slice(11,16)+' 기준 '+btn('새로고침','act(async()=>{})','link')+'</footer>'
 }
 function home(){
@@ -131,7 +131,7 @@ function signIn(f){
  act(async()=>{sessionStorage.hs=(await api('login',Object.fromEntries(new FormData(f)))).ticket},'로그인했습니다.')
 }
 function profile(){
- return '<div class=narrow>'+box('내 정보',line(esc(user.login),esc(user.team))+
+ return '<div class=narrow>'+box('내 정보',line(esc(user.login),esc(user.team),pill(roleNames[user.role]))+
  btn('로그아웃','logout()','white')+form('<label>현재 비밀번호<input type=password name=old required></label><label>새 비밀번호<input name=password type=password minlength=10 required></label>','updatePassword(this)','비밀번호 변경 후 로그아웃'))+'</div>'
 }
 function logout(){act(async()=>{await api('logout');sessionStorage.removeItem('hs');page=0;logs=[]})}
@@ -202,7 +202,7 @@ function manage(){
  gear.map((g,i)=>line(g,'외부 대여 허용','<input type=checkbox '+(allowed.includes(i)?'checked':'')+' onchange="setAllowed('+i+',this.checked)">')).join('')+btn('악기 추가','edit(0)','soft wide'),
  manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
  tasks.map((t,i)=>line(t,i<2?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
- user.members.map((m,i)=>line(esc(m.login),esc(m.team)+(m.enabled?'':' · 중지'),m.login===user.login?'':btn('수정','member('+i+')'))).join('')+btn('대표자 추가','member()','wide soft'),
+ accounts(),
  '<img style="width:min(100%,320px)" src="entry.svg" alt="출입구 QR"><a href="entry.svg" download>QR 저장</a>'
  ]
  return '<h1>관리자</h1><div class=admin><aside>'+menu+'</aside>'+box(sections[admin],sectionsHtml[admin])+'</div>'
@@ -228,13 +228,46 @@ function storeItem(k,i){
  items[i<0?items.length:i]=k===1?{t:title,b:$('bodyText').value,i:+$('where').value}:title
  config({[field]:items})
 }
-function member(i){
- const m=user.members[i]
- modal('대표자 계정',form('<label>아이디<input name=login pattern="[a-z0-9_\\-]{3,30}" required placeholder="영문 소문자, 숫자 등 3~30자" '+(m?'readonly value="'+esc(m.login)+'"':'')+'></label><label>소속<input required maxlength=40 name=team value="'+esc(m?.team||'')+'"></label><label>비밀번호<input type=password minlength=10 autocomplete=new-password name=password '+(m?'placeholder="변경할 때만 입력"':'required')+'></label><label><input type=checkbox name=enabled '+(!m||m.enabled?'checked':'')+'> 사용 허용</label>','saveMember(this)','저장'))
+const roleNames = {developer:'개발자', manager:'관리자', representative:'예약대표자'}
+
+function accounts(){
+ const developer = user.role === 'developer'
+ const actions = btn('대표자 추가','member()','white') +
+  (developer ? btn(icon('plus',16)+'관리자 추가','member(-1,true)','blue') : '')
+ const rows = user.members.map((m,i)=>{
+  const editable = m.role === 'representative' || (developer && m.role === 'manager')
+  const controls = editable ? btn('수정','member('+i+')','mini white') : ''
+  const badge = pill(roleNames[m.role],m.role==='representative'?'gray':'')
+  return line(esc(m.login),esc(m.team)+(m.enabled?'':' · 사용 중지'),badge+controls)
+ })
+ return '<div class="pick" style="margin:16px 0">'+actions+'</div>'+rows.join('')
+}
+
+function member(i=-1, addManager=false){
+ const m = user.members[i]
+ const role = m?.role || (addManager ? 'manager' : 'representative')
+ const title = m ? '계정 수정' : roleNames[role]+' 추가'
+ const selector = user.role==='developer' ?
+  '<label>권한<select name="role">'+
+  ['representative','manager'].map(key=>'<option value="'+key+'" '+(key===role?'selected':'')+'>'+roleNames[key]+'</option>').join('')+
+  '</select></label><p class="muted">관리자는 예약 승인, 증빙 사진 열람, 대표자 계정 관리가 가능합니다.</p>' : ''
+ const fields = '<input type="hidden" name="mode" value="'+(m?'edit':'create')+'">'+
+  '<label>아이디<input name="login" required minlength="3" maxlength="30" autocomplete="off" placeholder="영문 소문자, 숫자, 밑줄, 하이픈" '+
+  (m?'readonly value="'+esc(m.login)+'"':'')+'></label>'+
+  '<label>소속<input required maxlength="40" name="team" value="'+esc(m?.team||'')+'"></label>'+selector+
+  '<label>'+(m?'새 비밀번호':'비밀번호')+'<input type="password" minlength="10" autocomplete="new-password" name="password" '+
+  (m?'placeholder="변경할 때만 입력"':'placeholder="10자 이상, 72바이트 이내" required')+'></label>'+
+  '<label><input type="checkbox" name="enabled" '+(!m||m.enabled?'checked':'')+'> 사용 허용</label>'+
+  (m?'<p class="muted">저장하면 해당 계정의 기존 로그인 세션이 종료됩니다.</p>':'')
+ modal(title,form(fields,'saveMember(this)','저장'))
 }
 function saveMember(f){
- const data=Object.fromEntries(new FormData(f))
- act(()=>api('member',{...data,enabled:!!data.enabled}),'계정을 저장했습니다.')
+ const payload = Object.fromEntries(new FormData(f))
+ payload.enabled = !!payload.enabled
+ const existing = user.members.find(m=>m.login===payload.login)
+ if(payload.role==='manager' && existing?.role!=='manager' &&
+    !confirm(payload.login+' 계정에 관리자 권한을 부여할까요?'))return
+ act(()=>api('member',payload),'계정을 저장했습니다.')
 }
 async function boot(){
  app.innerHTML='<p class=notice>연습실 일정을 불러오고 있습니다.</p>'

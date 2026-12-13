@@ -33,6 +33,8 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  localtime_kr timestamp := clock_timestamp() at time zone 'Asia/Seoul';
  today date := (localtime_kr-interval '2 hours')::date;
+ target hstory.members;
+ requested_role text;
  u hstory.members; b hstory.bookings; next_b hstory.bookings; cfg hstory.settings;
  login_id text:=lower(trim(payload->>'login')); password_input text:=payload->>'password';
  token text; key_hash text:=encode(extensions.digest(ticket,'sha256'),'hex');
@@ -63,7 +65,13 @@ begin
  if op='list' then
   return jsonb_build_object('now',localtime_kr,'today',today,'gear',cfg.gear,'allowed',cfg.allowed,'tasks',cfg.tasks,
    'guides',cfg.guides,'login',u.login,'team',u.team,'manager',coalesce(u.manager,false),
-   'members',case when u.manager then (select jsonb_agg(jsonb_build_object('login',login,'team',team,'enabled',enabled)) from hstory.members) end,
+   'role',case when u.login='admin' and u.manager then 'developer' when u.manager then 'manager' when u.login is not null then 'representative' end,
+   'members',case when u.manager then (
+    select jsonb_agg(jsonb_build_object('login',login,'team',team,'enabled',enabled,
+      'role',case when login='admin' then 'developer' when manager then 'manager' else 'representative' end)
+      order by (login='admin') desc, manager desc,login)
+    from hstory.members
+   ) end,
    'rows',coalesce((select jsonb_agg(jsonb_build_object('id',id,'r',r,'g',g,'begins',begins,'ends',ends,'s',s,
    'mine',coalesce(owner_id=u.login,false),'team',case when u.login is not null then team end,
    'm',case when owner_id=u.login or u.manager then m end,'p',case when owner_id=u.login or u.manager then p end) order by begins)
@@ -75,11 +83,29 @@ begin
    if extensions.crypt(payload->>'old',u.pw) is distinct from u.pw then raise exception '현재 비밀번호를 확인하세요.';end if;
   elsif login_id=u.login then raise exception '본인 계정은 내 정보에서 변경하세요.'; end if;
   if op='member' then
-   if not exists(select from hstory.members where login=login_id) and (select count(*) from hstory.members where not manager)>=10 then raise exception '대표자 계정은 10개까지 가능합니다.';end if;
-   update hstory.members set team=trim(payload->>'team'),enabled=(payload->>'enabled')::boolean where login=login_id and not manager;
-   if not found then
-    insert into hstory.members(login,pw,team) values(login_id,'!',trim(payload->>'team'));
+   if login_id is null or login_id !~ '^[a-z0-9_-]{3,30}$' then raise exception '아이디 형식을 확인하세요.'; end if;
+   if login_id='admin' then raise exception '개발자 계정은 변경할 수 없습니다.'; end if;
+   if coalesce(trim(payload->>'team'),'')='' then raise exception '소속을 입력하세요.'; end if;
+   select * into target from hstory.members where login=login_id for update;
+   requested_role:=coalesce(payload->>'role','representative');
+   if requested_role not in ('manager','representative') then raise exception '허용되지 않은 권한입니다.'; end if;
+   if u.login<>'admin' and (requested_role='manager' or coalesce(target.manager,false)) then
+    raise exception '관리자 계정은 개발자만 변경할 수 있습니다.';
+   end if;
+   if target.login is not null and payload->>'mode'='create' then raise exception '이미 사용 중인 아이디입니다.'; end if;
+   if target.login is null and payload->>'mode'='edit' then raise exception '계정을 다시 확인하세요.'; end if;
+   if target.manager and payload->>'role' is null then raise exception '화면을 새로고침하세요.'; end if;
+   if requested_role='representative' and (target.login is null or target.manager)
+      and (select count(*) from hstory.members where not manager)>=10 then
+    raise exception '대표자 계정은 10개까지 가능합니다. 권한 회수만 필요하면 사용 허용을 해제하세요.';
+   end if;
+   if target.login is null then
     if coalesce(password_input,'')='' then raise exception '비밀번호를 입력하세요.';end if;
+    insert into hstory.members(login,pw,team,manager,enabled)
+    values(login_id,'!',trim(payload->>'team'),requested_role='manager',(payload->>'enabled')::boolean);
+   else
+    update hstory.members set team=trim(payload->>'team'),manager=requested_role='manager',
+      enabled=(payload->>'enabled')::boolean where login=login_id;
    end if;
   end if;
   if op='password' or coalesce(password_input,'')<>'' then
