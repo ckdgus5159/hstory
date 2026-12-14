@@ -76,7 +76,7 @@ function weekSchedule(){
     <span class="weekRange">${rangeLabel}</span>
     ${btn(weekOffset?icon('left',16)+'이번 주':'다음 주'+icon('right',16),'weekSelect('+weekRoom+','+(1-weekOffset)+')','switchWeek')}</div>
    <div class="wkTable" aria-label="${rangeLabel}"><div class="wkAxis">${axis}</div>${cols}</div>
-   <div class="wkKey"><span class="wk1">예약 완료</span><span class="wk0">승인 대기</span><span>빈 시간</span>${visibleStates.has(2)?'<span class="wk2">이용 중</span>':''}${visibleStates.has('blocked')?'<span class="blockedKey">차단</span>':''}</div>
+   <div class="wkKey"><span class="wk1">예약 완료</span><span class="wk0">승인 대기</span><span>빈 시간</span><span class="pastKey">지난 시간</span>${visibleStates.has(2)?'<span class="wk2">이용 중</span>':''}${visibleStates.has('blocked')?'<span class="blockedKey">차단</span>':''}</div>
   </section>
   ${btn('연습실 예약하기','go(1)','blue wide bookRoom')}
   ${entries.length?box(rooms[weekRoom]+' 예약 내역',entries.join(''),'<small class="muted">'+rangeLabel+'</small>'):''}
@@ -579,7 +579,7 @@ function manage(){
  const picker='<select aria-label="관리 메뉴" class="adminPicker" onchange="admin=+this.value;go(5)">'+order.map(i=>'<option value="'+i+'" '+(i===admin?'selected':'')+'>'+sections[i]+'</option>').join('')+'</select>'
  const menu=order.map(i=>btn(sections[i],'admin='+i+';go(5)',i===admin?'soft':'')).join('')
  const sectionsHtml=[
- adminActions()+'<h3>승인 대기</h3>'+(rows(x=>x.s===0&&!expired(x),'admin')||'<p class=notice>승인을 기다리는 예약이 없습니다.</p>')+'<h3>승인된 예약 및 차단</h3>'+(rows(x=>x.s===1&&!expired(x))||'<p class=notice>예정된 일정이 없습니다.</p>'),
+ adminActions()+'<h3>예약 승인 대기</h3>'+(rows(x=>x.s===0&&!expired(x),'admin')||'<p class=notice>승인을 기다리는 예약이 없습니다.</p>')+'<h3>승인된 예약건 확인 및 취소</h3>'+(rows(x=>x.s===1&&!expired(x))||'<p class=notice>예정된 일정이 없습니다.</p>'),
  admin===1?recordList():'',
  admin===2?inventoryPanel(true):'',
  manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
@@ -659,6 +659,17 @@ function exportRows(){
  const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));link.download='Hstory-'+user.today+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
+function todayBookings(){
+ const list=data.filter(x=>x.d===0&&!x.blocked&&x.s<=3&&x.r.length).sort((a,b)=>a.a-b.a)
+ const rows=list.map(x=>{
+  const label=x.s===0?(expired(x)?'미승인':'승인 대기'):'승인'
+  return btn('<span><strong>'+teams[x.t]+'</strong><small>'+name(x)+'</small></span>'+
+   '<span class="todayTime">'+time(x)+'</span><span class="approval">'+label+'</span>',
+   'detail('+x.t+')','todayItem '+(x.s===0?(expired(x)?'elapsed':'waiting'):'approved'))
+ }).join('')
+ return '<div class="todayList"><div class="row"><h3>오늘 예약 <b>'+list.length+'건</b></h3><small>'+date(0)+'</small></div>'+
+  (rows||'<p class="notice">오늘 예약이 없습니다.</p>')+'</div>'
+}
 function dashboard(){
  month||=user.today.slice(0,7)
  const group=records.filter(x=>dayKey(x).startsWith(month)&&[1,2,3].includes(x.s))
@@ -668,16 +679,12 @@ function dashboard(){
   return [xs.length,done.length,unused,+total.toFixed(1),done.length+unused?Math.round(100*done.length/(done.length+unused))+'%':'–']
  }
  const tiles=[
- ['오늘 확정·이용',records.filter(x=>dayKey(x)===user.today&&[1,2,3].includes(x.s)).length,"jump('all')"],
- ['승인 대기',data.filter(x=>x.s===0&&!expired(x)).length,'admin=0;go(5)'],
- ['이용 중',records.filter(x=>x.s===2&&!late(x)).length,"jump('live')"],
- ['퇴실 누락',records.filter(late).length,"jump('late')"],
- ['미조치 신고',records.reduce((n,x)=>n+unresolved(x).length,0),"jump('open')"],
- ['확인 대기',records.filter(x=>x.s===3&&!reviewed(x)).length,"jump('unchecked')"],
- ['고장 장비',user.inventory.reduce((n,j)=>n+(j.damaged||0),0),'admin=2;go(5)'],
- ['이번 달 미사용',records.filter(x=>expired(x)&&dayKey(x).startsWith(user.today.slice(0,7))).length,"jump('unused')"]]
+ ['예약 승인 대기',data.filter(x=>x.s===0&&!expired(x)).length,'admin=0;go(5)'],
+ ['퇴실 확인 대기',records.filter(x=>x.s===3&&!reviewed(x)).length,"jump('unchecked')"],
+ ['퇴실 누락',records.filter(late).length,"jump('late')",true],
+ ['미조치 신고',records.reduce((n,x)=>n+unresolved(x).length,0),"jump('open')",true]]
  const tr=(label,xs)=>'<tr><th>'+esc(label)+'</th>'+stats(xs).map(v=>'<td>'+v+'</td>').join('')+'</tr>'
- return '<div class=tiles>'+tiles.map(([t,n,f],i)=>btn(t+'<b>'+n+'</b>',f,n&&[3,4,6].includes(i)?'alert':'soft')).join('')+'</div>'+
+ return todayBookings()+'<div class=tiles>'+tiles.map(([t,n,f,urgent])=>btn(t+'<b>'+n+'</b>',f,n&&urgent?'alert':'soft')).join('')+'</div>'+
  adminActions()+'<h3>소속별 이용 통계</h3><input type=month aria-label="통계 월" value="'+month+'" onchange="month=this.value;render()">'+
  '<div style="overflow:auto"><table class=stats><tr><th>소속</th><th>확정</th><th>완료</th><th>미사용</th><th>시간</th><th>이용률</th></tr>'+
  tr('전체',group)+[...new Set([...affiliations,...group.map(x=>x.team)])].map(t=>tr(teamLabel(t),group.filter(x=>x.team===t))).join('')+'</table></div>'+

@@ -75,3 +75,24 @@ for(const name of ['drums','vocal','guitar']){
  assert(fs.existsSync('dist/'+name+'-outline.svg'))
 }
 console.log('PASS status dropdown, combined record filters and mascot masks')
+instance()(`
+ const schedule=()=>Array.from(weekSchedule().matchAll(/class="wkElapsed" style="height:([0-9.]+)%"/g),m=>+m[1])
+ assert.deepEqual(schedule(),[100,500/17,0,0,0,0,0])
+ now=25;assert.equal(schedule()[1],1600/17)
+ now=8;assert.equal(schedule()[1],0)
+ now=14
+ const base=data[0]
+ teams=['조선대','기타(합주)','차단','취소','거절','다음날']
+ data=[{...base,t:1,a:23,b:25,s:0,begins:serial(0,23),ends:serial(0,25)},base,
+  {...base,t:2,blocked:true},{...base,t:3,s:5},{...base,t:4,s:4},{...base,t:5,d:1}]
+ const list=todayBookings()
+ assert(list.includes('2건')&&list.includes('23:00 – 익일 01:00'))
+ assert(list.indexOf('조선대')<list.indexOf('기타(합주)'))
+ assert(list.includes('>승인<')&&list.includes('>승인 대기<'))
+ assert.doesNotMatch(list,/차단|거절|취소|다음날/)
+ assert.doesNotMatch(dashboard(),/오늘 확정|이번 달 미사용|고장 장비|이용 중/)
+ assert(dashboard().includes('퇴실 확인 대기')&&dashboard().includes('예약 승인 대기'))
+ admin=0;assert(manage().includes('승인된 예약건 확인 및 취소'))
+ data=[];assert(todayBookings().includes('오늘 예약이 없습니다'))
+`)
+console.log('PASS elapsed ranges and today bookings across midnight')

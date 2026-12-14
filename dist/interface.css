@@ -282,3 +282,21 @@ img[src="guitar.webp"]{--outline:url("guitar-outline.svg")}
  .admin .logFields input{font-size:12px;padding-inline:4px}
  .recordTools button.mini{padding-inline:6px;font-size:12px}
 }
+.todayList{margin-top:18px}
+.todayList .row{margin-bottom:5px}
+.todayList h3{font-size:17px;margin:0}
+.todayList h3 b{color:var(--brand-ink);font-size:15px}
+.todayList small{display:block;color:var(--secondary);font-size:13px;font-weight:500}
+.admin button.todayItem{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;width:100%;align-items:center;gap:12px;padding:12px 0;background:transparent;color:inherit;text-align:left;border:0;border-bottom:1px solid #e4eaf2;border-radius:0;box-shadow:none;white-space:normal;font-size:15px;overflow-wrap:anywhere}
+.todayItem .todayTime{font-variant-numeric:tabular-nums;font-weight:600}
+.todayItem .approval{text-align:center;border-radius:8px;background:#e3f7ef;color:#086449;font-size:13px;padding:5px 0}
+.waiting .approval{background:#fff2d7;color:#8b5003}
+.elapsed .approval{background:#edf0f6;color:#526076}
+.admin button.todayItem:is(:hover,:focus-visible){background:#f5f9ff}
+@media(max-width:600px){
+ .admin button.todayItem{grid-template-columns:minmax(0,1fr) 72px;gap:2px 8px;padding:10px 0}
+ .todayItem small{display:inline;margin-left:7px}
+ .todayItem .todayTime{grid-column:1;font-size:14px;color:var(--secondary)}
+ .todayItem .approval{grid-area:1/2/3/3}
+ .admin .tiles button{min-height:68px;padding:8px 10px}
+}
