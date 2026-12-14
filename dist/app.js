@@ -62,16 +62,43 @@ return '<div class=room>'+ico(i)+'<div><b>'+r+'</b><small>'+(cur?states[cur.s]:'
 function people(i){let x=data[i];modal('이용 인원 변경',line(name(x),time(x))+form(x.p.map((p,j)=>'<label><input type=checkbox name=person checked value="'+j+'"> '+p+'</label>').join('')+'<label>합류자 추가</label><input id=joiner placeholder="이름을 쉼표로 구분"><label>변경 처리자</label><input id=writer required pattern=".*\\S.*"><small>퇴실한 사람은 체크를 해제하세요.</small>','savePeople('+i+',this)','변경 저장'))}
 function times(id,v){return '<select id='+id+'>'+Array.from({length:34},(_,j)=>(id==='begin'?9:9.5)+j/2).map(h=>'<option value='+h+(v==h?' selected':'')+'>'+tm(h)+'</option>').join('')+'</select>'}
 function checks(l,k){return '<div class=pick>'+l.map((s,i)=>external&&k=='eq'&&!allowed.includes(i)?'':`<label class="pill gray"><input type=checkbox name=${k} value="${i}" ${k=='roomId'&&i==1?'onchange="instruments.hidden=!this.checked"':''}> ${s}</label>`).join('')+'</div>'}
-const fixedEquipment=[
- [['스피커',1],['모니터',1],['무선마이크',2]],
- [['500W 스피커',2],['유선마이크',2]]
-]
-function equipmentList(i){
- return fixedEquipment[i].map(([title,count])=>line(title,'',pill(count+'개','gray'),ico(i))).join('')
+function inventoryRows(room,adminView=false){
+ return (user.inventory||[]).map((item,index)=>{
+  if(item.room!==room)return ''
+  const linked=Number.isInteger(item.gear)
+  const title=esc(item.name)
+  const description=item.spec?esc(item.spec):adminView?'모델·제원 미입력':''
+  const qty='<span class="qty">'+item.qty+'개</span>'
+  const actions=adminView?btn('수정','equipmentForm('+index+')','white mini'):''
+  const loan=adminView&&linked?'<div class="loanSetting">'+
+   btn(allowed.includes(item.gear)?'외부 대여 가능 · 변경':'실내 전용 · 변경','changeLoan('+item.gear+')','mini soft')+'</div>':''
+  return '<div class="inventoryRow">'+ico(room)+'<div class="grow"><b>'+title+'</b>'+
+    (description?'<div class="muted">'+description+'</div>':'')+loan+'</div>'+qty+actions+'</div>'
+ }).join('')||'<p class="notice">등록된 장비가 없습니다.</p>'
+}
+function inventoryPanel(adminView=false){
+ return (adminView?'<div class="inventoryTools">'+btn(icon('plus',16)+'악기 추가',"equipmentForm(-1,'악기')",'white')+btn(icon('plus',16)+'장비 추가',"equipmentForm(-1,'장비')",'blue')+'</div>':'')+
+ [1,0].map(i=>'<h3 class="areaHeading">'+rooms[i]+'</h3>'+inventoryRows(i,adminView)).join('')
+}
+function equipmentForm(index,kind){
+ const item=index<0?{room:1,name:'',qty:1,spec:'',kind}:user.inventory[index]
+ const linked=Number.isInteger(item.gear)
+ const locked=linked||item.kind==='악기'
+ const fields=(locked?'<p class="notice">악기방 예약 목록에 연결되는 악기입니다. 수량은 보유 수량으로 표시됩니다.</p>':'')+
+ '<label>공간<select id="stockRoom" '+(locked?'disabled':'')+'>'+options(reservable,item.room)+'</select></label>'+
+ '<label>'+item.kind+' 이름<input required id="stockName" maxlength="60" placeholder="예시) 스피커" value="'+esc(item.name)+'"></label>'+
+ '<label>수량 (개)<input type="number" inputmode="numeric" min="1" max="9999" step="1" id="stockQty" required value="'+item.qty+'"></label>'+
+ '<label>모델 또는 제원 (선택)<input id="stockSpec" maxlength="160" placeholder="예시) 500w 액티브" value="'+esc(item.spec)+'"></label>'
+ modal(item.kind+(index<0?' 추가':' 수정'),form(fields,"saveEquipment("+index+",'"+item.kind+"')",'저장'))
+}
+function saveEquipment(index,kind){
+ const payload={index,kind,rev:user.inventoryRev,room:+$('stockRoom').value,name:$('stockName').value.trim(),qty:+$('stockQty').value,spec:$('stockSpec').value.trim()}
+ if(!payload.name){$('err').textContent='이름을 입력해 주세요.';return}
+ act(()=>api('inventory',payload),'보유 장비를 저장했습니다.')
 }
 function guideEquipment(i){
  if(i===2)return '공용 이동 공간 · 입실과 퇴실 때 함께 점검'
- return [...(i===1?gear:[]),...fixedEquipment[i].map(([name,n])=>name+' '+n+'개'),'에어컨'].join(' · ')
+ return (user.inventory||[]).filter(x=>x.room===i).map(x=>esc(x.name)+' '+x.qty+'개'+(x.spec?' ('+esc(x.spec)+')':'')).concat('에어컨').join(' · ')
 }
 function guide(){return '<h1>이용 매뉴얼</h1>'+rooms.map((t,i)=>box(t,line(guideEquipment(i),'','',ico(i))+manuals.filter(m=>m.i==i).map(m=>line(esc(m.t),esc(m.b))).join('')+'<details style="margin-top:14px"><summary>퇴실 체크리스트</summary>'+tasks.filter((t,k)=>includeTask(i,k,true,t)).join(' · ')+'</details>')).join('')}
 function booking(){return '<div class=row><h1>예약 신청</h1></div><div class=pick style="margin-top:16px">'+['연습실','외부 악기 대여'].map((t,i)=>btn(t,'go(1,'+!!i+')',external==!!i?'blue':'white')).join('')+'</div>'+(external?'':schedule())+box(external?'외부 대여 신청':'연습실 신청','<div class=notice>'+esc(user.team)+'　/　관리자 승인 후 이용 가능</div>'+form('<p class=muted>09:00 – 익일 02:00 · 30분 단위 · 연습실 최대 4시간 · 진행 중인 예약 최대 3건</p><label>이용일</label><select id=dt>'+options(Array.from({length:15},(_,i)=>date(i)),day)+'</select><div class=row><div class=grow><label>시작</label>'+times('begin',suggested())+'</div><div class=grow>'+(external?'<label>반납일</label><select id=until>'+options(Array.from({length:60},(_,i)=>date(i)),day+1)+'</select>':'')+'<label>종료</label>'+times('finish',Math.min(26,suggested()+2))+'</div></div>'+(external?'':'<label>공간 선택 · 복수 선택 시 일괄 입·퇴실</label>'+checks(reservable,'roomId')+'<p class=notice>메인홀은 공용 공간입니다. 입실과 퇴실 때 예약한 방과 함께 점검해 주세요.</p>' )+'<div id=instruments '+(external?'':'hidden')+'><label>사용 악기</label>'+checks(gear,'eq')+'</div><label>이용 목적</label><input required id=purpose placeholder="예시) 공연 준비">'+(external?'<label>외부 사용 장소</label><input required id=place><label>수령 예정자</label><input id=taker required>':'<label for=extra>이용자 이름 (1명)</label><input id=extra required maxlength=60 pattern="[^,，、;；]+" placeholder="실제 이용자 중 한 명만 입력해 주세요">'),'applyBooking(this)','승인 요청'))}
@@ -158,10 +185,7 @@ function home(){
  (current?btn('내 예약 보기','detail('+current.t+')','blue'):btn('연습실 예약','go(1)','blue'))+btn('악기 대여','go(1,true)','white')+
  '</div><img src="studio.webp" alt="햇빛이 비치는 합주실과 기타, 드럼"></section>'
  return hero+weekSchedule()+'<div class=split>'+box('내 예약',user.login?rows(x=>x.mine&&x.s<3):btn('로그인하고 예약 확인','login()','soft'),btn('전체 보기','go(2)','link'))+
- box('보유 장비','<h3 class=areaHeading>악기방</h3>'+gear.map((g,i)=>{
-  const loan=data.find(x=>x.g.includes(i)&&x.s===2)
-  return line(g,loan?'반납 예정 · '+date(loan.end)+' '+tm(loan.b):'악기방',pill(loan?'사용 중':allowed.includes(i)?'외부 대여 가능':'실내 전용',loan?'orange':'gray'),ico(1))
- }).join('')+equipmentList(1)+'<h3 class=areaHeading>보컬방</h3>'+equipmentList(0))+'</div>'
+ box('보유 장비',inventoryPanel())+'</div>'
 }
 function rows(test,mode){
  return data.filter(test).map(x=>{
@@ -424,12 +448,12 @@ function finishCheck(i,f){
 }
 function manage(){
  if(!user.manager)return home()
- const sections=['예약 승인','입·퇴실 기록','악기 관리','매뉴얼 편집','퇴실 항목','계정 관리','입실·퇴실 QR']
+ const sections=['예약 승인','입·퇴실 기록','악기·장비 관리','매뉴얼 편집','퇴실 항목','계정 관리','입실·퇴실 QR']
  const menu=sections.map((t,i)=>btn(t,'admin='+i+';go(5)',i===admin?'soft':'')).join('')
  const sectionsHtml=[
  rows(x=>x.s===0,'admin')+'<h3>승인된 예약</h3>'+rows(x=>x.s===1),
  admin===1?recordList():'',
- gear.map((g,i)=>line(g,'',pill(allowed.includes(i)?'외부 대여 가능':'실내 전용',allowed.includes(i)?'green':'gray')+btn('변경','changeLoan('+i+')','mini white'),ico(1))).join('')+btn('악기 추가','edit(0)','soft wide'),
+ admin===2?inventoryPanel(true):'',
  manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
  tasks.map((t,i)=>line(t,i===0?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
  accounts(),

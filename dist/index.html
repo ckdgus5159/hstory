@@ -119,6 +119,15 @@ button.wkEntry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-a
 .wkEntry b{border-left:4px solid var(--block);padding-left:8px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){.wkBlock b,.wkBlock span{font-size:10px}.wkTable button.wkBlock{left:1px;width:calc(100% - 2px)}button.wkEntry{font-size:12px;gap:6px;padding:10px 1px}}
 @media(max-width:360px){.wkBlock b,.wkBlock span,.wkTable .tiny b{font-size:9px}.wkClock{font-size:10px}}
+
+.inventoryRow{display:flex;align-items:center;padding:15px 0;gap:12px;border-bottom:1px solid #e7eef5}
+.inventoryRow:last-child{border-bottom:none}
+.inventoryRow .grow{min-width:0;flex:1;overflow-wrap:anywhere}
+.inventoryRow .muted{font-size:14px;margin-top:3px;color:#58718a}
+.inventoryRow .qty{flex:none;font-size:14px;font-weight:700;color:#24527d;background:#edf4fc;padding:5px 12px;border-radius:18px;font-variant-numeric:tabular-nums}
+.inventoryTools{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}
+.loanSetting{margin-top:7px}.loanSetting button.mini{font-size:12px;min-height:32px;padding:5px 9px;white-space:normal}
+@media(max-width:550px){.inventoryRow{gap:8px}.inventoryRow .qty{padding:4px 9px}.admin .inventoryRow>.ico{display:none}.inventoryTools button{flex:1}}
 </style>
 <header><div id=head></div></header><main id=app></main><dialog id=pop></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=9"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=10"></script></html>
