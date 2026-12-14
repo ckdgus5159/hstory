@@ -11,7 +11,7 @@ window.addEventListener('hashchange',()=>location.reload())
 const app=document.getElementById('app'),pop=document.getElementById('pop')
 const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),tm=h=>(h>=24?'익일 ':'')+String(Math.floor(h)%24).padStart(2,'0')+(h%1?':30':':00'),date=d=>{let x=new Date(today+d*86400000);return (x.getUTCMonth()+1)+'월 '+x.getUTCDate()+'일 ('+'일월화수목금토'[x.getUTCDay()]+')'},btn=(t,f,c='')=>`<button type="button" class="${c}" onclick="${f}">${t}</button>`,pill=(s,c='')=>`<span class="pill ${c}">${s}</span>`,status=x=>pill(stateText(x),late(x)?'orange':expired(x)||x.blocked?'gray':['orange','','green','gray','gray','gray'][x.s]),name=x=>x.r.length?x.r.map(i=>rooms[i]).join(' · '):x.g.map(i=>gear[i]).join(' · '),time=x=>tm(x.a)+' – '+(x.end!=x.d?date(x.end)+' ':'')+tm(x.b),line=(t,u,c='',pre='')=>`<div class="line">${pre}<div class="grow"><b>${t}</b><div class="muted">${u}</div></div>${c}</div>`,box=(t,c,b='')=>`<section><div class="row"><h2>${t}</h2>${b}</div>${c||'<p class="notice">내역이 없습니다.</p>'}</section>`,ico=i=>'<span class="ico">'+icon(['mic','note','hall'][i])+'</span>',options=(l,j)=>l.map((t,i)=>`<option value="${i}" ${i==j?'selected':''}>${t}</option>`).join(''),modal=(t,c)=>{if(!pop.open)visit(true);pop.innerHTML='<div class="row"><h2>'+t+'</h2>'+btn(icon('x')+'닫기','pop.close()')+'</div>'+c;pop.showModal()},go=i=>{if(i===1){mode='book';day=0}navigate(i)},form=(body,fn,title)=>`<form onsubmit="event.preventDefault();${fn}">${body}<div class=error id=err></div><button class=blue>${title}</button></form>`
 const reservable=rooms.slice(0,2)
-let weekRoom=0,weekOffset=0
+let weekRoom=1,weekOffset=0
 function weekRows(d){
  return data.filter(x=>x.d===d&&x.r.includes(weekRoom)&&x.s<3&&!expired(x)).sort((a,b)=>a.a-b.a)
 }
@@ -23,19 +23,22 @@ function weekSelect(room,offset){
  weekRoom=room
  weekOffset=offset;visit()
  $('roomWeek').outerHTML=weekSchedule()
+ document.querySelectorAll?.('.roomCard').forEach(card=>card.setAttribute('aria-pressed',String(+card.dataset.room===weekRoom)))
 }
 function weekSchedule(){
  const first=7*weekOffset-new Date(today).getUTCDay()
  const short=d=>{const t=new Date(today+d*millis);return (t.getUTCMonth()+1)+'월 '+t.getUTCDate()+'일'}
- const tabs=reservable.map((r,i)=>'<button type="button" aria-pressed="'+(weekRoom===i)+'" onclick="weekSelect('+i+','+weekOffset+')">'+r+'</button>').join('')
- const axis=Array.from({length:18},(_,i)=>'<span style="top:'+i*100/17+'%">'+String((9+i)%24).padStart(2,'0')+'</span>').join('')
+ const tabs=[1,0].map(i=>'<button type="button" aria-pressed="'+(weekRoom===i)+'" onclick="weekSelect('+i+','+weekOffset+')">'+rooms[i]+'</button>').join('')
+ const axis=[0,3,6,9,12,15,17].map(i=>'<span style="top:'+i*100/17+'%">'+String((9+i)%24).padStart(2,'0')+'</span>').join('')
  const entries=[]
+ const visibleStates=new Set()
  const cols=Array.from({length:7},(_,i)=>{
   const d=first+i,dom=new Date(today+d*millis).getUTCDate()
   const elapsed=d<0?100:d===0?Math.min(100,Math.max(0,(now-9)*100/17)):0
   const blocks=weekRows(d).map(x=>{
    const start=Math.max(9,x.a),end=Math.min(26,x.b)
    if(end<=start)return ''
+   visibleStates.add(x.blocked?'blocked':x.s)
    const team=teams[x.t]||'예약',label=team+' · '+time(x)+' · '+states[x.s]
    const from=tm(start).replace('익일 ',''),to=tm(end).replace('익일 ','')
    const duration=end-start
@@ -47,13 +50,19 @@ function weekSchedule(){
   const header='<button type="button" class="wkDate" aria-label="'+date(d)+' 예약 보기" onclick="weekDetail('+d+')" '+(d<0?'disabled':d===0?'aria-current="date"':'')+'>'+'일월화수목금토'[i]+'<b>'+dom+'</b></button>'
   return '<div class="wkCol '+(d===0?'wkToday':d<0?'wkPast':'')+'">'+header+'<div class="wkTrack"><div class="wkElapsed" style="height:'+elapsed+'%"></div>'+blocks+needle+'</div></div>'
  }).join('')
- return '<section id="roomWeek"><div class="row"><h2>공간별 예약 현황</h2><span class="wkClock">● 현재 시간 '+user.now.slice(11,16)+'</span></div>'+
- '<div class="row wkRange"><b>'+short(first)+' – '+short(first+6)+'</b>'+btn(weekOffset?'‹ 이번 주':'다음 주 ›','weekSelect('+weekRoom+','+(1-weekOffset)+')','soft mini')+'</div>'+
- '<div class="wkRooms" role="group" aria-label="공간 선택">'+tabs+'</div>'+
- '<div class="wkKey"><span>빈 시간</span><span class="wk1">예약 완료</span><span class="wk0">승인 대기</span><span class="wk2">이용 중</span><span class="wkBlockOff">차단</span></div>'+
- '<div class="wkTable"><div class="wkAxis">'+axis+'</div>'+cols+'</div>'+
- '<p class="wkNote">09:00 – 익일 02:00 · 사선은 지난 시간입니다.<br>날짜나 예약을 누르면 소속과 이용 시간을 볼 수 있습니다.</p>'+
- (entries.length?'<div class="wkSummary"><h3>'+rooms[weekRoom]+' 예약 내역</h3>'+entries.join('')+'</div>':'')+'</section>'
+ const rangeLabel=short(first)+' – '+short(first+6)
+ return `<div id="roomWeek">
+  <section class="weekPanel" aria-label="주간 예약 현황">
+   <div class="row weekHeading"><h2><img src="guitar.webp" width="38" height="38" alt="">공간별 예약 현황</h2><span class="wkClock">현재 시간 ${user.now.slice(11,16)}</span></div>
+   <div class="row weekControls"><div class="wkRooms" role="group" aria-label="공간 선택">${tabs}</div>
+    <span class="weekRange">${rangeLabel}</span>
+    ${btn(weekOffset?icon('left',16)+'이번 주':'다음 주'+icon('right',16),'weekSelect('+weekRoom+','+(1-weekOffset)+')','switchWeek')}</div>
+   <div class="wkTable" aria-label="${rangeLabel}"><div class="wkAxis">${axis}</div>${cols}</div>
+   <div class="wkKey"><span class="wk1">예약 완료</span><span class="wk0">승인 대기</span><span>빈 시간</span>${visibleStates.has(2)?'<span class="wk2">이용 중</span>':''}${visibleStates.has('blocked')?'<span class="blockedKey">차단</span>':''}</div>
+  </section>
+  ${btn('연습실 예약하기','go(1)','blue wide bookRoom')}
+  ${entries.length?box(rooms[weekRoom]+' 예약 내역',entries.join(''),'<small class="muted">'+rangeLabel+'</small>'):''}
+ </div>`
 }
 
 function people(i){let x=data[i];modal('이용 인원 변경',line(name(x),time(x))+form(x.p.map((p,j)=>'<label><input type=checkbox name=person checked value="'+j+'"> '+p+'</label>').join('')+'<label>합류자 추가</label><input id=joiner placeholder="이름을 쉼표로 구분"><label>변경 처리자</label><input id=writer required pattern=".*\\S.*"><small>퇴실한 사람은 체크를 해제하세요.</small>','savePeople('+i+',this)','변경 저장'))}
@@ -113,7 +122,7 @@ const late=x=>x.s===2&&hours(x.ends)<=now
 const stateText=x=>x.blocked&&x.s===1?'예약 차단':expired(x)?'미사용':late(x)?'퇴실 누락':states[x.s]
 const duration=m=>[m>=60?Math.floor(m/60)+'시간':'',m%60?m%60+'분':''].filter(Boolean).join(' ')||'1분 미만'
 function availability(){
- return '<div class="avail">'+reservable.map((room,i)=>{
+ return '<div class="roomCards">'+[1,0].map(i=>{
   const list=data.filter(x=>x.r.includes(i)&&x.s<3&&x.d===0&&x.b>now).sort((a,b)=>a.a-b.a)
   const x=list[0],end=x?.a??26
   const active=x&&(x.a<=now||x.s===2)
@@ -121,7 +130,11 @@ function availability(){
   const heading=overdue?'퇴실 확인 필요':active?stateText(x):now<9?'운영 시작':!x?'마감까지':x.blocked?'예약 차단까지':'다음 예약까지'
   const label=overdue?'관리자 확인 중':active?tm(x.b)+'까지':now<9?'09:00':duration(Math.floor((end-now)*60))+' 이용 가능'
   const detail=x?tm(x.a)+' · '+(x.blocked?'예약 차단':teams[x.t]||'예약')+(x.s===0?' (승인 대기)':''):'익일 02:00 마감'
-  return '<div><strong>'+room+'</strong><small>'+heading+'</small><b>'+label+'</b><small>'+detail+'</small></div>'
+  return `<button type="button" class="roomCard ${i?'band':'vocal'}" data-room="${i}" aria-pressed="${weekRoom===i}" onclick="weekSelect(${i},0)">
+   <span class="roomArt"><strong>${rooms[i]}</strong><span lang="en">${i?'BAND':'VOCAL'}</span>
+    <img src="${i?'drums':'vocal'}.webp" alt="" width="94" height="94"></span>
+   <span class="roomInfo"><small>${heading}</small><b>${label}</b><small>${detail}</small></span>
+  </button>`
  }).join('')+'</div>'
 }
 function plan(m){mode=m;range=[];day=0;navigate(1)}
@@ -264,19 +277,17 @@ function navigate(i){
 function render(){
  $('head').innerHTML='<button class="brand" onclick="go(0)">'+icon('logo',28)+'H.story</button><nav>'+
  pages.slice(0,4).map((t,i)=>btn('<span class=mobile>'+icon(['home','cal','list','book'][i])+'</span>'+t,'go('+i+')',page===i?'on':'')).join('')+'</nav><div class=tools>'+
- btn(icon('qr',18)+'입·퇴실','go(4)','soft')+(user.manager?btn('관리','go(5)'):'')+btn(user.login?'내 정보':'로그인',user.login?'go(6)':'login()','white')+'</div>'
+ btn(icon('qr',18)+'입·퇴실','go(4)','soft')+(user.manager?btn('관리','go(5)'):'')+btn(icon('user',21)+'<span class="accountLabel">'+(user.login?'내 정보':'로그인')+'</span>',user.login?'go(6)':'login()','accountBtn')+'</div>'
  app.innerHTML=backControl()+(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
  '<footer>H.story　·　한국 시간 '+user.now.slice(11,16)+' 기준 '+btn('새로고침','act(async()=>{})','link')+'</footer>'
  if(page===1&&user.login)resetRange()
 }
 function home(){
- const current=data.filter(x=>!x.blocked).find(x=>x.mine&&x.r.length&&x.s===2)||data.find(x=>x.mine&&!x.blocked&&x.s<2&&hours(x.ends)>now)
- const hero='<section class=hero><div>'+pill(date(0))+'<h2>'+(current?name(current):'오늘의 연습실')+'</h2><p>'+
- (current?states[current.s]+' · '+date(current.d)+' '+time(current):'보컬방 · 악기방 　09:00 – 익일 02:00')+'</p>'+
- (current?btn('내 예약 보기','detail('+current.t+')','blue'):btn('연습실 예약','go(1)','blue'))+
- '</div><img src="studio.webp" alt="햇빛이 비치는 합주실과 기타, 드럼"></section>'
- return hero+availability()+weekSchedule()+'<div class=split>'+box('내 예약',user.login?rows(x=>x.mine&&!x.blocked&&!expired(x)&&x.s<3):btn('로그인하고 예약 확인','login()','soft'),btn('전체 보기','go(2)','link'))+
- box('보유 장비','<div id=stockTabs>'+inventoryPanel()+'</div>')+'</div>'
+ const occupied=data.some(x=>x.r.length&&(x.s===2||x.s<2&&hours(x.begins)<=now&&hours(x.ends)>now))
+ const title=now<9?'오늘의 연습실':occupied?'공간별 이용 현황':'지금 이용 가능한 공간'
+ const dateLabel=date(0).replace(' (',' ').replace(')','요일')
+ return '<div class="studioHome"><div class="row roomHeading"><h1>'+title+'</h1><span>'+dateLabel+'</span></div>'+availability()+weekSchedule()+'<div class=split>'+box('내 예약',user.login?rows(x=>x.mine&&!x.blocked&&!expired(x)&&x.s<3):btn('로그인하고 예약 확인','login()','soft'),btn('전체 보기','go(2)','link'))+
+ box('보유 장비','<div id=stockTabs>'+inventoryPanel()+'</div>')+'</div></div>'
 }
 function rows(test,mode){
  return data.filter(test).map(x=>{

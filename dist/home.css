@@ -1,0 +1,127 @@
+/* H.story B2 · room status and schedule */
+body:has(.studioHome){background:#f2f6fc;color:#142339}
+.studioHome{--accent:#2566ed;--sub:#54657c}
+.studioHome section{border:0;border-radius:20px}
+.studioHome .row{flex-wrap:nowrap}
+.roomHeading{margin:0 0 14px;gap:6px}
+.roomHeading h1{font-size:24px;letter-spacing:-.045em;line-height:1.35}
+.roomHeading span,.weekRange{font-size:13px;color:var(--sub);white-space:nowrap}
+.roomCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+button.roomCard{border-radius:18px;background:white;display:flex;flex-direction:column;text-align:left;align-items:stretch;justify-content:start;overflow:hidden;padding:0;gap:0;white-space:normal;color:inherit;min-width:0}
+button.roomCard:hover{box-shadow:0 4px 18px #162e5415}
+.roomArt{display:flex;flex-direction:column;align-items:start;position:relative;padding:20px;height:134px;background:#e1f5ff}
+.vocal .roomArt{background:#fff4da}
+.roomArt strong{font-size:21px;font-weight:750;line-height:1.25}
+.roomArt span{font-size:11px;color:#16769c;font-weight:700;margin-top:4px;letter-spacing:.02em}
+.vocal .roomArt span{color:#915b15}
+.roomArt img{position:absolute;bottom:3px;right:5%;height:94%;width:auto;max-width:56%;object-fit:contain;object-position:right bottom;mix-blend-mode:multiply;pointer-events:none}
+.roomInfo{display:grid;gap:4px;padding:14px 20px 17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.roomInfo small{font-weight:500;color:var(--sub);font-size:14px}
+.roomInfo b{font-size:20px;color:var(--accent);letter-spacing:-.04em}
+.weekPanel{padding:18px 22px;margin-top:18px}
+.weekHeading h2{display:flex;align-items:center;gap:6px;letter-spacing:-.04em}
+.weekHeading img{mix-blend-mode:multiply}
+.weekHeading{gap:4px}
+.weekHeading .wkClock{font-weight:700;border-radius:14px;white-space:nowrap;padding:5px 11px}
+.weekControls{margin:6px 0 10px}
+.weekControls .wkRooms{padding:0;background:none;gap:4px}
+.weekControls .wkRooms button{padding:0 16px;border-radius:24px;min-height:36px;color:var(--sub)}
+.weekControls .wkRooms button[aria-pressed=true]{background:var(--accent);color:white;box-shadow:none}
+.switchWeek{font-size:14px;padding:6px;gap:3px;color:var(--sub)}
+.weekPanel .wkTable{grid-template-columns:34px repeat(7,minmax(0,1fr));gap:0;--height:340px;--head:48px;padding-bottom:0}
+.weekPanel .wkAxis{font-variant-numeric:tabular-nums;color:#54657c}
+.weekPanel .wkToday{outline:none;border-radius:10px;background:#edf4ff;color:var(--accent)}
+.weekPanel .wkTrack{background:repeating-linear-gradient(to bottom,#e5eaf2 0,#e5eaf2 1px,transparent 1px,transparent calc(300% / 17));box-shadow:inset 0 -1px #e5eaf2;border-radius:0}
+.weekPanel .wkElapsed{background:#bdcce917}
+.weekPanel .wkPast .wkDate{opacity:.68}
+.weekPanel .wkCol:nth-child(2):not(.wkToday) .wkDate{color:#d84054}
+.studioHome .wk1{--block:var(--accent)}
+.studioHome .wk0{--block:#ffe9c0}
+.weekPanel .wkBlock.wk0{color:#874805}
+.weekPanel .wkBlock.short,.weekPanel .wkBlock.tiny,.weekPanel .wkBlock.full{box-shadow:inset 0 0 0 .5px #fff}
+.weekPanel .wkTable .wkBlock.full{flex-direction:row;gap:4px;flex-wrap:wrap;align-content:center}
+.weekPanel .wkBlock.full b{width:100%}
+.weekPanel .wkBlock.full span+span:before{content:'– '}
+.weekPanel .wkKey{justify-content:center;gap:16px;margin:14px 0 0}
+.weekPanel .wkKey span:before{margin-right:6px;background:var(--block,#e3e9f2)}
+.weekPanel .wkKey .blockedKey{--block:#546372}
+.weekPanel .wkKey .wk0{--block:#f6bd56}
+button.blue.bookRoom{margin:15px 0 0;min-height:50px;width:100%;background:var(--accent);border-radius:16px;box-shadow:none;font-size:16px}
+button.blue.bookRoom:hover{background:#1551cc}
+.studioHome .wkEntry.wkBlockOff{--block:#546372;background:white!important;color:inherit!important}
+@media(min-width:961px){
+ .studioHome{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:22px;align-items:start;grid-template-rows:auto 1fr}
+ .roomCards{grid-column:1;grid-template-columns:1fr;gap:14px}
+ .roomHeading{grid-column:1}
+ #roomWeek{grid-column:2;grid-row:1/3;min-width:0}
+ .studioHome .split{grid-column:1/-1}
+ .weekPanel{margin:0}
+ .weekPanel .wkTable{--height:352px}
+ .roomArt{height:127px}
+}
+@media(max-width:960px){
+ .weekPanel .wkBlock.full span{display:none}
+ .weekPanel .wkTable{--height:255px}
+}
+@media(max-width:730px){
+ body:has(.studioHome) header{background:transparent;border:0}
+ body:has(.studioHome) main,body:has(.studioHome) #head{width:calc(100% - 40px)}
+ body:has(.studioHome) main{padding-top:13px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ #head{height:64px;gap:4px}
+ #head .brand{padding:0;gap:5px;font-size:22px}
+ #head .brand svg{color:#2566ed;width:26px}
+ #head .tools{gap:0}
+ #head .tools button{min-height:40px;gap:5px;padding:6px;background:transparent;color:#182335}
+ #head .accountBtn{width:34px}
+ .accountLabel,.weekRange{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #head nav button{font-size:11px;color:#65758d}
+ #head nav .on{background:transparent;color:#2566ed}
+ .roomHeading{margin-bottom:14px;align-items:baseline}
+ .roomHeading h1{font-size:clamp(17px,5.38vw,22px)}
+ .roomHeading span{font-size:12px}
+ .roomCards{gap:10px}
+ .roomArt{height:clamp(90px,26.4vw,130px);padding:13px}
+ .roomArt strong{font-size:17px}
+ .roomArt span{font-size:10px}
+ .roomArt img{right:4%;height:91%;max-width:55%}
+ .roomInfo{padding:10px 13px 12px;gap:4px}
+ .roomInfo small{font-size:12px}
+ .roomInfo b{font-size:clamp(13px,4.1vw,17px)}
+ .weekPanel{padding:10px 12px 12px;margin-top:16px}
+ .weekHeading h2{font-size:18px;gap:4px}
+ .weekHeading .wkClock{font-size:11px}
+ .weekControls{margin:6px 0 10px}
+ .weekControls .wkRooms button{font-size:13px;min-height:32px;padding:0 16px}
+ .switchWeek{font-size:12px}
+ .weekPanel .wkTable{--head:44px;--height:clamp(164px,20vh,225px);grid-template-columns:33px repeat(7,minmax(0,1fr))}
+ .weekPanel .wkAxis{font-size:10px}
+ .weekPanel .wkDate{font-size:11px}
+ .weekPanel .wkDate b{font-size:13px}
+ .weekPanel .wkKey{font-size:11px;gap:clamp(7px,3vw,16px)}
+ .weekPanel .wkKey span:before{width:8px;height:8px}
+ .weekPanel .wkTable button.wkBlock{left:1px;width:calc(100% - 2px);border-radius:4px}
+ .weekPanel .wkBlock b{font-size:10px;letter-spacing:-.05em}
+ .weekPanel .wkBlock.tiny b{display:none}
+}
+@media(max-width:374px){
+ body:has(.studioHome) main,body:has(.studioHome) #head{width:calc(100% - 24px)}
+ .roomInfo,.roomArt{padding-inline:9px}
+ .roomHeading span{font-size:11px}
+ .weekHeading h2{font-size:16px}
+ .weekHeading img{width:30px;height:30px}
+ .weekHeading .wkClock{font-size:10px;padding:5px 7px}
+ .weekPanel .wkTable{grid-template-columns:23px repeat(7,minmax(0,1fr))}
+ .weekPanel .wkKey{gap:6px;font-size:10px}
+ .weekPanel .wkBlock b{font-size:9px}
+}
+@media(min-width:731px) and (max-width:1050px){
+ #head{gap:4px}
+ #head nav button,#head .tools button{padding-inline:6px;font-size:14px}
+ #head .brand{font-size:21px;padding-inline:4px}
+ #head .accountLabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(min-width:961px) and (max-width:1120px){
+ .weekPanel .wkBlock.full span{display:none}
+ .weekPanel .wkTable .wkBlock.full{flex-wrap:nowrap}
+ .weekPanel .wkTable .wkBlock.full b{font-size:11px}
+}
