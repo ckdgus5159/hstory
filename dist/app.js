@@ -174,7 +174,9 @@ function renderDoor(){
 }
 
 function qrPoster(action,title){
- const url=location.origin+'/#'+action+'='+doorCodes[action]
+ const token=doorCodes?.[action]
+ if(!/^[a-f0-9]{48}$/.test(token||''))return '<div class="doorCard '+action+'"><h3>'+title+' QR</h3><p>코드를 불러오지 못했습니다.</p>'+btn('다시 시도','go(5)','white mini')+'</div>'
+ const url=location.origin+'/#'+action+'='+token
  const qr=new StudioQR(8,0)
  qr.addData(url)
  qr.make()
@@ -189,20 +191,35 @@ function qrPoster(action,title){
  ctx.fillStyle='#102844'
  ctx.textAlign='center'
  ctx.font='bold 62px sans-serif'
- ctx.fillText('H.story  '+title,canvas.width/2,90)
+ ctx.fillStyle=action==='enter'?'#0864bd':'#09735e'
+ ctx.fillText('H.story  '+title+' QR',canvas.width/2,90)
+ ctx.fillStyle='#102844'
  qr.modules.forEach((row,y)=>row.forEach((on,x)=>{
   if(on)ctx.fillRect((x+4)*unit,106+(y+4)*unit,unit,unit)
  }))
  ctx.font='32px sans-serif'
  ctx.fillText('스캔 후 로그인 없이 체크리스트 작성',canvas.width/2,canvas.height-26)
  const png=canvas.toDataURL()
- return '<div style="text-align:center"><img style="display:block;width:100%;max-width:330px;margin:auto" alt="'+title+' QR" src="'+png+'">'+
-  '<a class="link" href="'+png+'" download="Hstory-'+action+'.png">'+title+' QR 저장</a></div>'
+ return `<div class="doorCard ${action}">
+  <h3>${title} QR</h3>
+  <button type="button" class="doorZoom" aria-label="${title} QR 크게 보기" onclick="expandDoor(this)">
+   <img alt="${title} QR" src="${png}"><span>크게 보기</span>
+  </button>
+  <a class="doorDownload" href="${png}" download="Hstory-${action}.png">${title} QR 저장</a>
+ </div>`
+}
+function expandDoor(button){
+ const card=button.closest('.doorCard')
+ const title=card.querySelector('h3').textContent
+ modal(title,'<div class="doorLarge '+(card.classList.contains('enter')?'enter':'exit')+'"></div>')
+ const holder=pop.querySelector('.doorLarge')
+ holder.append(card.querySelector('img').cloneNode(),card.querySelector('a').cloneNode(true))
+ pop.scrollTop=0
 }
 function doorPanel(){
- if(!doorCodes)return '<p class="muted">QR을 불러오는 중입니다.</p>'
- return '<div class="split">'+qrPoster('enter','입실')+qrPoster('exit','퇴실')+'</div>'+
- '<p class="notice">현장에 각 코드를 부착하세요. QR 사진이나 링크를 가진 사람은 로그인 없이 해당 체크리스트를 제출할 수 있습니다.</p>'
+ if(!doorCodes)return '<p class="muted">입실·퇴실 QR을 불러오는 중입니다.</p>'+btn('다시 불러오기','go(5)','white mini')
+ return '<div class="doorPair">'+qrPoster('enter','입실')+qrPoster('exit','퇴실')+'</div>'+
+ '<p class="notice">입실할 때는 파란색 입실 QR을, 퇴실할 때는 초록색 퇴실 QR을 사용하세요. 로그인 없이 제출할 수 있으니 두 코드는 현장에서만 공유해 주세요.</p>'
 }
 
 function qr(){
@@ -331,7 +348,7 @@ function finishCheck(i,f){
 }
 function manage(){
  if(!user.manager)return home()
- const sections=['예약 승인','입·퇴실 기록','악기 관리','매뉴얼 편집','퇴실 항목','계정 관리','출입구 QR']
+ const sections=['예약 승인','입·퇴실 기록','악기 관리','매뉴얼 편집','퇴실 항목','계정 관리','입실·퇴실 QR']
  const menu=sections.map((t,i)=>btn(t,'admin='+i+';go(5)',i===admin?'soft':'')).join('')
  const sectionsHtml=[
  rows(x=>x.s===0,'admin')+'<h3>승인된 예약</h3>'+rows(x=>x.s===1),
@@ -342,7 +359,7 @@ function manage(){
  accounts(),
  admin===6?doorPanel():''
  ]
- return '<h1>관리자</h1><div class=admin><aside>'+menu+'</aside>'+box(sections[admin],sectionsHtml[admin])+'</div>'
+ return '<div class="row adminTop"><h1>관리자</h1>'+btn(icon('qr',18)+'입실·퇴실 QR','admin=6;go(5)','soft')+'</div><div class=admin><aside>'+menu+'</aside>'+box(sections[admin],sectionsHtml[admin])+'</div>'
 }
 const filters={all:'전체',done:'사용 완료',unused:'미사용',live:'이용 중',closed:'취소·거절'}
 let logFilter='all',beforeIds=[null]

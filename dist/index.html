@@ -65,6 +65,20 @@ dialog:has(.recordView){width:min(710px,96%)}.recordView,.fullProof{overflow-wra
 button.evidence{padding:0;overflow:hidden;background:#f0f5fb;color:#1463a5;min-height:92px;width:100%;cursor:zoom-in}
 .evidence img{display:block;object-fit:contain;max-height:230px}.fullProof{width:min(940px,95%)}.fullProof img{display:block;object-fit:contain;margin-top:14px;max-height:74vh}
 @media(max-width:650px){.recordCard{padding:13px 10px;gap:7px}.recordCard>svg{display:none}.recordMain,.recordMeta{font-size:12px}.recordTitle{font-size:16px}.recordTabs button.mini{padding:6px 10px;font-size:13px}.recordMeta{max-width:92px}.recordBadge{font-size:12px;padding:5px 8px}.recordView .line{flex-wrap:wrap}.eventReport time{display:block;margin-left:0}}
+
+.adminTop h1{margin:0}@media(min-width:881px){.adminTop button{display:none}}
+.doorPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,22px);margin:18px 0}
+.doorCard,.doorLarge{--tone:#0864bd;--wash:#edf6ff;text-align:center}
+.doorCard.exit,.doorLarge.exit{--tone:#09735e;--wash:#e6f7f1}
+.doorCard{min-width:0;background:var(--wash);padding:clamp(6px,1.5vw,18px);border-radius:16px;border-top:4px solid var(--tone)}
+.doorCard h3{margin:5px 0 10px;font-size:clamp(17px,2vw,22px);color:var(--tone)}
+button.doorZoom{display:flex;flex-direction:column;width:100%;gap:0;padding:0;background:white;color:var(--tone);cursor:zoom-in;overflow:hidden}
+.doorZoom img,.doorLarge img{display:block;width:100%;height:auto;max-width:340px;margin:auto}
+.doorLarge img{max-width:min(100%,55vh)}
+.doorZoom span{padding:6px 0 10px;font-size:14px}
+.doorDownload{display:flex;align-items:center;justify-content:center;min-height:44px;color:white;background:var(--tone);font-weight:bold;font-size:clamp(13px,2vw,16px);border-radius:11px;text-decoration:none;margin-top:10px}
+.doorDownload:hover{filter:brightness(.93)}
+@media(max-width:880px){.admin aside button{flex-shrink:0}}
 </style>
 <header><div id=head></div></header><main id=app></main><dialog id=pop></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=6"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=7"></script></html>
