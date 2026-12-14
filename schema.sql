@@ -117,7 +117,8 @@ begin
     from hstory.members
    ) end,
    'rows',coalesce((select jsonb_agg(jsonb_build_object('id',id,'r',r,'g',g,'begins',begins,'ends',ends,'s',s,
-   'mine',coalesce(owner_id=u.login,false),'team',case when u.login is not null then team end,
+   'mine',coalesce(owner_id=u.login,false),'team',case when u.login is not null then team
+     when cardinality(r)>0 and s in (0,1,2) then case when team in ('하음성','조선대','전남대','본부','북구','광산') then team else '기타' end end,
    'm',case when owner_id=u.login or u.manager then m end,'p',case when owner_id=u.login or u.manager then p end) order by begins)
    from hstory.bookings where (s<3 and (s=2 or ends>today)) or ((u.manager or owner_id=u.login) and ends>today-60)),'[]'));
  end if;
@@ -196,9 +197,9 @@ begin
   a:=(payload->>'begins')::timestamp;z:=(payload->>'ends')::timestamp;
   if a is null or z is null or a<localtime_kr or a>=today+15+time '02:00' or z>today+60+time '02:00' or z<=a
     or extract(epoch from a)::numeric%1800<>0 or extract(epoch from z)::numeric%1800<>0
-    or a::time>='02:00' and a::time<'06:00' or z::time>'02:00' and z::time<='06:00'
+    or a::time>='02:00' and a::time<'09:00' or z::time>'02:00' and z::time<='09:00'
     or (cardinality(rs)>0 and (z-a>interval '4 hours' or z>(a-interval '2 hours')::date+1+time '02:00'))
-    then raise exception '운영 시간과 예약 기간을 확인하세요. 연습실은 최대 4시간입니다.';end if;
+    then raise exception '운영 시간(09:00~익일 02:00)과 예약 기간을 확인하세요. 연습실은 최대 4시간입니다.';end if;
   if array_position(rs,null) is not null or array_position(gs,null) is not null or not rs<@array[0,1] or not gs<@array(select generate_series(0,cardinality(cfg.gear)-1))
    or (cardinality(rs)=0 and (cardinality(gs)=0 or not gs<@cfg.allowed))
    or (cardinality(rs)>0 and cardinality(gs)>0 and not 1=any(rs))

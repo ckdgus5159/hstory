@@ -17,7 +17,7 @@ function weekRows(d){
 }
 function weekDetail(d){
  const list=weekRows(d)
- modal(rooms[weekRoom]+' · '+date(d),list.map(x=>line(time(x),states[x.s],btn('상세','detail('+x.t+')','mini soft'))).join('')||'<p class="notice">예정된 예약이 없습니다.</p>')
+ modal(rooms[weekRoom]+' · '+date(d),list.map(x=>line((teams[x.t]||'예약')+' · '+time(x),states[x.s],btn('상세','detail('+x.t+')','mini soft'))).join('')||'<p class="notice">예정된 예약이 없습니다.</p>')
 }
 function weekSelect(room,offset){
  weekRoom=room
@@ -25,39 +25,56 @@ function weekSelect(room,offset){
  $('roomWeek').outerHTML=weekSchedule()
 }
 function weekSchedule(){
- const first=7*weekOffset-(new Date(today).getUTCDay()+6)%7
+ const first=7*weekOffset-new Date(today).getUTCDay()
  const short=d=>{const t=new Date(today+d*millis);return (t.getUTCMonth()+1)+'월 '+t.getUTCDate()+'일'}
  const tabs=reservable.map((r,i)=>'<button type="button" aria-pressed="'+(weekRoom===i)+'" onclick="weekSelect('+i+','+weekOffset+')">'+r+'</button>').join('')
- const axis=Array.from({length:11},(_,i)=>'<span style="top:'+i*10+'%">'+String((6+i*2)%24).padStart(2,'0')+'</span>').join('')
+ const axis=Array.from({length:18},(_,i)=>'<span style="top:'+i*100/17+'%">'+String((9+i)%24).padStart(2,'0')+'</span>').join('')
+ const entries=[]
  const cols=Array.from({length:7},(_,i)=>{
   const d=first+i,dom=new Date(today+d*millis).getUTCDate()
-  const elapsed=d<0?100:d===0?Math.min(100,Math.max(0,(now-6)*5)):0
+  const elapsed=d<0?100:d===0?Math.min(100,Math.max(0,(now-9)*100/17)):0
   const blocks=weekRows(d).map(x=>{
-   const start=Math.max(6,x.a),end=Math.min(26,x.b)
+   const start=Math.max(9,x.a),end=Math.min(26,x.b)
    if(end<=start)return ''
-   const label=time(x)+' · '+states[x.s]
-   return '<button type="button" class="wkBlock wk'+x.s+'" style="top:'+((start-6)*5)+'%;height:'+((end-start)*5)+'%" aria-label="'+date(d)+' '+label+'" title="'+label+'" onclick="detail('+x.t+')" ><span>'+(end-start>=1?tm(start):'')+'</span></button>'
+   const team=teams[x.t]||'예약',label=team+' · '+time(x)+' · '+states[x.s]
+   const from=tm(start).replace('익일 ',''),to=tm(end).replace('익일 ','')
+   const duration=end-start
+   entries.push('<button type="button" class="wkEntry wk'+x.s+'" onclick="detail('+x.t+')"><span>'+dom+'일 ('+'일월화수목금토'[i]+')</span><b>'+team+'</b><span>'+time(x)+'</span></button>')
+   const compact=duration<1?'tiny':duration<2?'short':'full'
+   return '<button type="button" class="wkBlock wk'+x.s+' '+compact+'" style="top:'+((start-9)*100/17)+'%;height:'+((end-start)*100/17)+'%" aria-label="'+date(d)+' '+label+'" title="'+label+'" onclick="detail('+x.t+')"><b>'+team+'</b><span>'+from+'</span><span>'+to+'</span></button>'
   }).join('')
-  const needle=d===0&&now>=6&&now<26?'<i class="wkNow" style="top:'+((now-6)*5)+'%"></i>':''
-  const header='<button type="button" class="wkDate" aria-label="'+date(d)+' 예약 보기" onclick="weekDetail('+d+')" '+(d<0?'disabled':d===0?'aria-current="date"':'')+'>'+'월화수목금토일'[i]+'<b>'+dom+'</b></button>'
+  const needle=d===0&&now>=9&&now<26?'<i class="wkNow" style="top:'+((now-9)*100/17)+'%"></i>':''
+  const header='<button type="button" class="wkDate" aria-label="'+date(d)+' 예약 보기" onclick="weekDetail('+d+')" '+(d<0?'disabled':d===0?'aria-current="date"':'')+'>'+'일월화수목금토'[i]+'<b>'+dom+'</b></button>'
   return '<div class="wkCol '+(d===0?'wkToday':d<0?'wkPast':'')+'">'+header+'<div class="wkTrack"><div class="wkElapsed" style="height:'+elapsed+'%"></div>'+blocks+needle+'</div></div>'
  }).join('')
- return '<section id="roomWeek"><div class="row"><h2>공간별 예약 현황</h2><span class="wkClock">● 현재 '+user.now.slice(11,16)+'</span></div>'+
+ return '<section id="roomWeek"><div class="row"><h2>공간별 예약 현황</h2><span class="wkClock">● 현재 시간 '+user.now.slice(11,16)+'</span></div>'+
  '<div class="row wkRange"><b>'+short(first)+' – '+short(first+6)+'</b>'+btn(weekOffset?'‹ 이번 주':'다음 주 ›','weekSelect('+weekRoom+','+(1-weekOffset)+')','soft mini')+'</div>'+
  '<div class="wkRooms" role="group" aria-label="공간 선택">'+tabs+'</div>'+
  '<div class="wkKey"><span>빈 시간</span><span class="wk1">예약 완료</span><span class="wk0">승인 대기</span><span class="wk2">이용 중</span></div>'+
  '<div class="wkTable"><div class="wkAxis">'+axis+'</div>'+cols+'</div>'+
- '<p class="wkNote">06:00 – 익일 02:00 · 사선은 지난 시간입니다.<br>날짜를 누르면 해당 공간의 예약 시간을 확인할 수 있습니다.</p></section>'
+ '<p class="wkNote">09:00 – 익일 02:00 · 사선은 지난 시간입니다.<br>날짜나 예약을 누르면 소속과 이용 시간을 볼 수 있습니다.</p>'+
+ (entries.length?'<div class="wkSummary"><h3>'+rooms[weekRoom]+' 예약 내역</h3>'+entries.join('')+'</div>':'')+'</section>'
 }
 
 function schedule(){return box('공간별 예약 현황',`<div class=timeline><div></div><div class=scale>${Array.from({length:8},(_,i)=>'<div>'+((start+i)%24)+'시</div>').join('')}</div>${reservable.map((r,i)=>{
 let events=data.filter(x=>x.d==day&&x.r.includes(i)&&x.s<3),cur=events.find(x=>!day&&x.a<=now&&now<x.b&&x.s<3)
-return '<div class=room>'+ico(i)+'<div><b>'+r+'</b><small>'+(cur?states[cur.s]:'예약 가능')+'</small></div></div><div class=track>'+events.filter(x=>x.a<start+8&&x.b>start).map(x=>`<button class="event ${['orange','soft','green','gray'][x.s]}" style="left:${Math.max(0,x.a-start)*12.5}%;width:calc(${(Math.min(start+8,x.b)-Math.max(start,x.a))*12.5}% - 3px)" onclick="detail(${data.indexOf(x)})">${x.s==0?'승인 대기':(teams[x.t]||states[x.s])}</button>`).join('')+(!day&&now>=start&&now<start+8?`<div class=now style="left:${(now-start)*12.5}%"><b>${i?'':user.now.slice(11,16)}</b></div>`.replace('<b></b>',''):'')+'</div>'}).join('')}</div><div class="row" style="margin-top:12px"><small>06:00 – 익일 02:00</small><div class=tools>${btn(icon('left',16),'start=Math.max(6,start-4);render()','white mini')}${btn('현재 시간','start=Math.min(18,Math.max(6,Math.floor(now)-2));day=0;render()','mini')}${btn(icon('right',16),'start=Math.min(18,start+4);render()','white mini')}</div></div>`, '<div class=tools>'+btn('‹','day=Math.max(0,day-1);render()','mini')+'<b class=date>'+(day?'':'오늘 · ')+date(day)+'</b>'+btn('›','day=Math.min(14,day+1);render()','mini')+'</div>')}
+return '<div class=room>'+ico(i)+'<div><b>'+r+'</b><small>'+(cur?states[cur.s]:'예약 가능')+'</small></div></div><div class=track>'+events.filter(x=>x.a<start+8&&x.b>start).map(x=>`<button class="event ${['orange','soft','green','gray'][x.s]}" style="left:${Math.max(0,x.a-start)*12.5}%;width:calc(${(Math.min(start+8,x.b)-Math.max(start,x.a))*12.5}% - 3px)" title="${teams[x.t]} · ${time(x)} · ${states[x.s]}" onclick="detail(${data.indexOf(x)})">${teams[x.t]||states[x.s]} · ${time(x)}</button>`).join('')+(!day&&now>=start&&now<start+8?`<div class=now style="left:${(now-start)*12.5}%"><b>${i?'':user.now.slice(11,16)}</b></div>`.replace('<b></b>',''):'')+'</div>'}).join('')}</div><div class="row" style="margin-top:12px"><small>09:00 – 익일 02:00</small><div class=tools>${btn(icon('left',16),'start=Math.max(9,start-4);render()','white mini')}${btn('현재 시간','start=Math.min(18,Math.max(9,Math.floor(now)-2));day=0;render()','mini')}${btn(icon('right',16),'start=Math.min(18,start+4);render()','white mini')}</div></div>`, '<div class=tools>'+btn('‹','day=Math.max(0,day-1);render()','mini')+'<b class=date>'+(day?'':'오늘 · ')+date(day)+'</b>'+btn('›','day=Math.min(14,day+1);render()','mini')+'</div>')}
 function people(i){let x=data[i];modal('이용 인원 변경',line(name(x),time(x))+form(x.p.map((p,j)=>'<label><input type=checkbox name=person checked value="'+j+'"> '+p+'</label>').join('')+'<label>합류자 추가</label><input id=joiner placeholder="이름을 쉼표로 구분"><label>변경 처리자</label><input id=writer required pattern=".*\\S.*"><small>퇴실한 사람은 체크를 해제하세요.</small>','savePeople('+i+',this)','변경 저장'))}
-function times(id,v){return '<select id='+id+'>'+Array.from({length:41},(_,j)=>6+j/2).map(h=>'<option value='+h+(v==h?' selected':'')+'>'+tm(h)+'</option>').join('')+'</select>'}
+function times(id,v){return '<select id='+id+'>'+Array.from({length:34},(_,j)=>(id==='begin'?9:9.5)+j/2).map(h=>'<option value='+h+(v==h?' selected':'')+'>'+tm(h)+'</option>').join('')+'</select>'}
 function checks(l,k){return '<div class=pick>'+l.map((s,i)=>external&&k=='eq'&&!allowed.includes(i)?'':`<label class="pill gray"><input type=checkbox name=${k} value="${i}" ${k=='roomId'&&i==1?'onchange="instruments.hidden=!this.checked"':''}> ${s}</label>`).join('')+'</div>'}
-function guide(){return '<h1>이용 매뉴얼</h1>'+rooms.map((t,i)=>box(t,line(['노트북 · 대형 모니터 · 에어컨','전자드럼 · 신디 2대 · 베이스 · 통기타 · 에어컨','공용 이동 공간 · 입실과 퇴실 때 함께 점검'][i],'','',ico(i))+manuals.filter(m=>m.i==i).map(m=>line(esc(m.t),esc(m.b))).join('')+'<details style="margin-top:14px"><summary>퇴실 체크리스트</summary>'+tasks.filter((t,k)=>includeTask(i,k,true,t)).join(' · ')+'</details>')).join('')}
-function booking(){return '<div class=row><h1>예약 신청</h1></div><div class=pick style="margin-top:16px">'+['연습실','외부 악기 대여'].map((t,i)=>btn(t,'go(1,'+!!i+')',external==!!i?'blue':'white')).join('')+'</div>'+(external?'':schedule())+box(external?'외부 대여 신청':'연습실 신청','<div class=notice>'+esc(user.team)+'　/　관리자 승인 후 이용 가능</div>'+form('<p class=muted>30분 단위 · 연습실 최대 4시간 · 진행 중인 예약 최대 3건</p><label>이용일</label><select id=dt>'+options(Array.from({length:15},(_,i)=>date(i)),day)+'</select><div class=row><div class=grow><label>시작</label>'+times('begin',suggested())+'</div><div class=grow>'+(external?'<label>반납일</label><select id=until>'+options(Array.from({length:60},(_,i)=>date(i)),day+1)+'</select>':'')+'<label>종료</label>'+times('finish',Math.min(26,suggested()+2))+'</div></div>'+(external?'':'<label>공간 선택 · 복수 선택 시 일괄 입·퇴실</label>'+checks(reservable,'roomId')+'<p class=notice>메인홀은 공용 공간입니다. 입실과 퇴실 때 예약한 방과 함께 점검해 주세요.</p>' )+'<div id=instruments '+(external?'':'hidden')+'><label>사용 악기</label>'+checks(gear,'eq')+'</div><label>이용 목적</label><input required id=purpose placeholder="예시) 공연 준비">'+(external?'<label>외부 사용 장소</label><input required id=place><label>수령 예정자</label><input id=taker required>':'<label for=extra>이용자 이름 (1명)</label><input id=extra required maxlength=60 pattern="[^,，、;；]+" placeholder="실제 이용자 중 한 명만 입력해 주세요">'),'applyBooking(this)','승인 요청'))}
+const fixedEquipment=[
+ [['스피커',1],['모니터',1],['무선마이크',2]],
+ [['500W 스피커',2],['유선마이크',2]]
+]
+function equipmentList(i){
+ return fixedEquipment[i].map(([title,count])=>line(title,'',pill(count+'개','gray'),ico(i))).join('')
+}
+function guideEquipment(i){
+ if(i===2)return '공용 이동 공간 · 입실과 퇴실 때 함께 점검'
+ return [...(i===1?gear:[]),...fixedEquipment[i].map(([name,n])=>name+' '+n+'개'),'에어컨'].join(' · ')
+}
+function guide(){return '<h1>이용 매뉴얼</h1>'+rooms.map((t,i)=>box(t,line(guideEquipment(i),'','',ico(i))+manuals.filter(m=>m.i==i).map(m=>line(esc(m.t),esc(m.b))).join('')+'<details style="margin-top:14px"><summary>퇴실 체크리스트</summary>'+tasks.filter((t,k)=>includeTask(i,k,true,t)).join(' · ')+'</details>')).join('')}
+function booking(){return '<div class=row><h1>예약 신청</h1></div><div class=pick style="margin-top:16px">'+['연습실','외부 악기 대여'].map((t,i)=>btn(t,'go(1,'+!!i+')',external==!!i?'blue':'white')).join('')+'</div>'+(external?'':schedule())+box(external?'외부 대여 신청':'연습실 신청','<div class=notice>'+esc(user.team)+'　/　관리자 승인 후 이용 가능</div>'+form('<p class=muted>09:00 – 익일 02:00 · 30분 단위 · 연습실 최대 4시간 · 진행 중인 예약 최대 3건</p><label>이용일</label><select id=dt>'+options(Array.from({length:15},(_,i)=>date(i)),day)+'</select><div class=row><div class=grow><label>시작</label>'+times('begin',suggested())+'</div><div class=grow>'+(external?'<label>반납일</label><select id=until>'+options(Array.from({length:60},(_,i)=>date(i)),day+1)+'</select>':'')+'<label>종료</label>'+times('finish',Math.min(26,suggested()+2))+'</div></div>'+(external?'':'<label>공간 선택 · 복수 선택 시 일괄 입·퇴실</label>'+checks(reservable,'roomId')+'<p class=notice>메인홀은 공용 공간입니다. 입실과 퇴실 때 예약한 방과 함께 점검해 주세요.</p>' )+'<div id=instruments '+(external?'':'hidden')+'><label>사용 악기</label>'+checks(gear,'eq')+'</div><label>이용 목적</label><input required id=purpose placeholder="예시) 공연 준비">'+(external?'<label>외부 사용 장소</label><input required id=place><label>수령 예정자</label><input id=taker required>':'<label for=extra>이용자 이름 (1명)</label><input id=extra required maxlength=60 pattern="[^,，、;；]+" placeholder="실제 이용자 중 한 명만 입력해 주세요">'),'applyBooking(this)','승인 요청'))}
 const endpoint='https://asbsiylomrpjvaixywph.supabase.co/rest/v1/rpc/hs_api'
 const publishable='sb_publishable_Ea8RhrPupxfCCOJ20DsmcQ_zjTx71BS'
 async function api(op,payload={}){
@@ -76,14 +93,14 @@ function toast(s){
 const millis=86400000
 function serial(d,h){return new Date(today+(d+h/24)*millis).toISOString().slice(0,19)}
 function hours(t){return (Date.parse(t+'Z')-today)/3600000}
-function suggested(){return day?10:Math.min(25.5,Math.max(6,Math.floor(now*2+1)/2))}
+function suggested(){return day?9:Math.min(25.5,Math.max(9,Math.floor(now*2+1)/2))}
 async function refresh(){
  if(door && completed){renderDoor();return}
  const result=door ? await api('door_list',{direction:door[1],code:door[2]}) : await api('list')
  user=result
  today=Date.parse(user.today+'T00:00:00Z')
  now=hours(user.now)
- start??=Math.min(18,Math.max(6,Math.floor(now)-2))
+ start??=Math.min(18,Math.max(9,Math.floor(now)-2))
  gear=user.gear.map(esc)
  tasks=user.tasks.map(esc)
  allowed=user.allowed
@@ -137,14 +154,14 @@ function render(){
 function home(){
  const current=data.find(x=>x.mine&&x.r.length&&x.s===2)||data.find(x=>x.mine&&x.s<2&&hours(x.ends)>now)
  const hero='<section class=hero><div>'+pill(date(0))+'<h2>'+(current?name(current):'오늘의 연습실')+'</h2><p>'+
- (current?states[current.s]+' · '+date(current.d)+' '+time(current):'보컬방 · 악기방 　06:00 – 익일 02:00')+'</p>'+
+ (current?states[current.s]+' · '+date(current.d)+' '+time(current):'보컬방 · 악기방 　09:00 – 익일 02:00')+'</p>'+
  (current?btn('내 예약 보기','detail('+current.t+')','blue'):btn('연습실 예약','go(1)','blue'))+btn('악기 대여','go(1,true)','white')+
  '</div><img src="studio.webp" alt="햇빛이 비치는 합주실과 기타, 드럼"></section>'
  return hero+weekSchedule()+'<div class=split>'+box('내 예약',user.login?rows(x=>x.mine&&x.s<3):btn('로그인하고 예약 확인','login()','soft'),btn('전체 보기','go(2)','link'))+
- box('공용 악기',gear.map((g,i)=>{
+ box('보유 장비','<h3 class=areaHeading>악기방</h3>'+gear.map((g,i)=>{
   const loan=data.find(x=>x.g.includes(i)&&x.s===2)
   return line(g,loan?'반납 예정 · '+date(loan.end)+' '+tm(loan.b):'악기방',pill(loan?'사용 중':allowed.includes(i)?'외부 대여 가능':'실내 전용',loan?'orange':'gray'),ico(1))
- }).join(''))+'</div>'
+ }).join('')+equipmentList(1)+'<h3 class=areaHeading>보컬방</h3>'+equipmentList(0))+'</div>'
 }
 function rows(test,mode){
  return data.filter(test).map(x=>{
