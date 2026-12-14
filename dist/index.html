@@ -79,6 +79,34 @@ button.doorZoom{display:flex;flex-direction:column;width:100%;gap:0;padding:0;ba
 .doorDownload{display:flex;align-items:center;justify-content:center;min-height:44px;color:white;background:var(--tone);font-weight:bold;font-size:clamp(13px,2vw,16px);border-radius:11px;text-decoration:none;margin-top:10px}
 .doorDownload:hover{filter:brightness(.93)}
 @media(max-width:880px){.admin aside button{flex-shrink:0}}
+#roomWeek h2{margin:0}
+.wkClock{font-size:12px;font-weight:700;color:#bf3543;background:#ffeff1;border-radius:10px;padding:5px 9px;font-variant-numeric:tabular-nums}
+.wkRange{margin:12px 0;font-size:15px}
+.wkRooms,.wkKey{display:flex;align-items:center}
+.wkRooms{padding:4px;gap:4px;background:#edf3fa;border-radius:14px}
+.wkRooms button{flex:1;color:#46607a;min-height:40px;padding:7px 0}
+.wkRooms button[aria-pressed=true]{background:white;color:#0768c6;box-shadow:0 2px 6px #163d6e18}
+.wkKey{gap:14px;margin:16px 0 9px;color:#405673;font-size:13px}
+.wkKey span:before{content:'';display:inline-block;background:var(--block,#edf3f9);border-radius:3px;width:10px;height:10px;margin-right:5px}
+.wk0{--block:#efa638}.wk1{--block:#227ce0}.wk2{--block:#078871}
+.wkTable{display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));gap:4px;--head:48px;--height:clamp(340px,46vh,480px);padding-bottom:10px}
+.wkAxis,.wkTrack{position:relative;height:var(--height)}
+.wkAxis{margin-top:var(--head);color:#607893;font-size:12px}
+.wkAxis span{position:absolute;transform:translateY(-50%);left:1px}
+button.wkDate{width:100%;height:var(--head);flex-direction:column;gap:0;font-size:12px;line-height:1.4;padding:0}
+.wkDate b{font-size:15px}.wkPast .wkDate{cursor:default}
+.wkTrack{background:repeating-linear-gradient(to bottom,#f1f6fb 0,#f1f6fb calc(10% - 1px),#dce7f3 calc(10% - 1px),#dce7f3 10%);border-radius:6px}
+.wkToday{outline:1.5px solid #2286ed;background:#eff7ff;border-radius:8px;color:#0766c7}
+.wkToday .wkTrack{background-color:#e6f2ff}
+.wkElapsed{background:repeating-linear-gradient(135deg,#e4eaf2 0,#e4eaf2 2px,#f0f3f8 2px,#f0f3f8 6px);border-radius:5px 5px 0 0}
+button.wkBlock,button.wkBlock:hover{position:absolute;left:2px;width:calc(100% - 4px);background:var(--block);border-radius:5px;box-shadow:inset 0 0 0 .6px #fff;color:white;padding:0;font-size:11px;overflow:hidden}
+button.wkBlock.wk0{color:#513000}button.wkBlock:hover{filter:brightness(.92)}
+.wkNow{position:absolute;width:100%;height:2px;background:#f34256;left:0;pointer-events:none;box-shadow:0 0 0 1px #ffffff94}
+.wkNow:before{content:'';position:absolute;top:-2px;left:-2px;width:6px;height:6px;background:#f34256;border-radius:50%}
+.wkNote{color:#58718d;margin:12px 0 0;font-size:13px}
+@media(max-width:700px){.wkBlock span{display:none}.wkTable{gap:3px;grid-template-columns:23px repeat(7,minmax(0,1fr))}.wkAxis,.wkKey{font-size:11px}.wkKey{gap:9px}.wkRange{font-size:14px}.wkNote{font-size:12px}.wkRooms button{font-size:14px}.wkClock{font-size:11px}.wkKey span:before{width:8px;height:8px;margin-right:3px}}
+@media(max-width:360px){.wkKey{gap:6px;font-size:10px}#roomWeek h2{font-size:16px}.wkClock{padding:5px}.wkRange{font-size:13px}}
+.areaHeading{margin:22px 0 5px;background:#edf6ff;padding:11px 13px;color:#0764ba;font-size:16px;border-radius:10px}
 </style>
 <header><div id=head></div></header><main id=app></main><dialog id=pop></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=7"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=8"></script></html>

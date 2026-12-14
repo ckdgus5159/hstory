@@ -199,7 +199,7 @@ begin
     or a::time>='02:00' and a::time<'06:00' or z::time>'02:00' and z::time<='06:00'
     or (cardinality(rs)>0 and (z-a>interval '4 hours' or z>(a-interval '2 hours')::date+1+time '02:00'))
     then raise exception '운영 시간과 예약 기간을 확인하세요. 연습실은 최대 4시간입니다.';end if;
-  if array_position(rs,null) is not null or array_position(gs,null) is not null or not rs<@array[0,1,2] or not gs<@array(select generate_series(0,cardinality(cfg.gear)-1))
+  if array_position(rs,null) is not null or array_position(gs,null) is not null or not rs<@array[0,1] or not gs<@array(select generate_series(0,cardinality(cfg.gear)-1))
    or (cardinality(rs)=0 and (cardinality(gs)=0 or not gs<@cfg.allowed))
    or (cardinality(rs)>0 and cardinality(gs)>0 and not 1=any(rs))
    then raise exception '선택한 공간과 악기를 확인하세요.';end if;
@@ -222,10 +222,14 @@ begin
      select * into next_b from hstory.bookings where id=(payload->>'pass')::bigint and s=1 and begins=b.ends and r&&b.r;
      if not found then raise exception '다음 예약을 다시 확인하세요.';end if;
     end if;
-    foreach room in array (case when cardinality(b.r)=0 then array[-1] else b.r end) loop
+    if cardinality(b.r)>0 and op='enter' and payload->'hallChecked' is distinct from 'true'::jsonb then
+     raise exception '메인홀을 함께 점검해 주세요. 항목이 보이지 않으면 새로고침하세요.';
+    end if;
+    foreach room in array (case when cardinality(b.r)=0 then array[-1] else array_append(array_remove(b.r,2),2) end) loop
      for k in 0..(case when room=-1 then 0 when op='enter' then 2 else cardinality(cfg.tasks)-1 end) loop
+      if op='exit' and ((room=2 and (k=1 or cfg.tasks[k+1] like '%에어컨%')) or (room in (0,1) and k in (4,5) and cfg.tasks[k+1] like '%화장실%')) then continue;end if;
       item:=room||'_'||k;
-      waived:=coalesce(room=any(next_b.r),false) and k in (1,2);
+      waived:=room<>2 and coalesce(room=any(next_b.r),false) and k in (1,2);
       if waived then continue;end if;
       valid_keys:=array_append(valid_keys,item);
       if op='exit' and not coalesce(checks ? item,false) then raise exception '필수 점검 항목을 확인하세요.';end if;
@@ -245,7 +249,7 @@ begin
   update hstory.bookings set s=b.s,p=b.p where id=b.id;
  end if;
  insert into hstory.events(booking,login,action,actor,detail,photos)
- values(b.id,u.login,op,actor,jsonb_build_object('checks',checks,'labels',case when op='exit' then cfg.tasks end,'handover',next_b.team,'people',b.p,'guest',guest,'affiliation',case when guest then guest_team end),case when op in ('enter','exit') then photos else '{}' end);
+ values(b.id,u.login,op,actor,jsonb_build_object('checks',checks,'hallChecked',(op='enter' and cardinality(b.r)>0),'labels',case when op='exit' then cfg.tasks end,'handover',next_b.team,'people',b.p,'guest',guest,'affiliation',case when guest then guest_team end),case when op in ('enter','exit') then photos else '{}' end);
  return jsonb_build_object('id',b.id);
 end $$;
 revoke all on function public.hs_api(text,jsonb,text) from public;
