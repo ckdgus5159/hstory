@@ -90,7 +90,7 @@ instance()(`
  const list=todayBookings()
  assert(list.includes('2건')&&list.includes('23:00 – 익일 01:00'))
  assert(list.indexOf('조선대')<list.indexOf('기타(합주)'))
- assert(list.includes('>승인<')&&list.includes('>승인 대기<'))
+ assert(list.includes('>승인 완료<')&&list.includes('>승인 대기<'))
  assert.doesNotMatch(list,/차단|거절|취소|다음날/)
  assert.doesNotMatch(dashboard(),/오늘 확정|이번 달 미사용|고장 장비|이용 중/)
  assert(dashboard().includes('퇴실 확인 대기')&&dashboard().includes('예약 승인 대기'))
@@ -98,3 +98,7 @@ instance()(`
  data=[];assert(todayBookings().includes('오늘 예약이 없습니다'))
 `)
 console.log('PASS elapsed ranges and today bookings across midnight')
+assert(styles.includes('filter:url(#brandBlue)'))
+const matrix=index.match(/id="brandBlue"[^>]*>\s*<feColorMatrix type="matrix" values="([^"]+)"/)[1].trim().split(/\s+/).map(Number)
+const alpha=(r,g,b)=>matrix[15]*r+matrix[16]*g+matrix[17]*b+matrix[18]+matrix[19]
+assert(alpha(1,1,1)<=0 && alpha(.98,.98,.98)<=0 && alpha(0,.416,.757)>=1)

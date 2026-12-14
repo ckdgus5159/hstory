@@ -663,7 +663,7 @@ function exportRows(){
 function todayBookings(){
  const list=data.filter(x=>x.d===0&&!x.blocked&&x.s<=3&&x.r.length).sort((a,b)=>a.a-b.a)
  const rows=list.map(x=>{
-  const label=x.s===0?(expired(x)?'미승인':'승인 대기'):'승인'
+  const label=x.s===0?(expired(x)?'미승인':'승인 대기'):'승인 완료'
   return btn('<span><strong>'+teams[x.t]+'</strong><small>'+name(x)+'</small></span>'+
    '<span class="todayTime">'+time(x)+'</span><span class="approval">'+label+'</span>',
    'detail('+x.t+')','todayItem '+(x.s===0?(expired(x)?'elapsed':'waiting'):'approved'))
