@@ -620,21 +620,39 @@ const dayKey=x=>serial(Math.floor((hours(x.begins)-2)/24),0).slice(0,10)
 const reviewed=x=>x.events.some(e=>e.action==='review')
 const issues=x=>x.events.filter(e=>e.action==='report'||e.action==='enter'&&e.detail?.checks?.length)
 const unresolved=x=>issues(x).filter(e=>!x.events.some(n=>n.action==='resolve'&&n.detail.issue===e.id))
-const filters={all:'전체',pending:'예정',live:'이용 중',late:'퇴실 누락',done:'사용 완료',unused:'미사용',closed:'취소·거절',issue:'이상 보고',open:'미조치',unchecked:'미확인',checked:'확인 완료'}
+const recordLabels={pending:'예정',live:'이용 중',late:'퇴실 누락',done:'사용 완료',unused:'미사용'}
+const recordOptions={
+ '이용 상태':{live:recordLabels.live,late:recordLabels.late,done:recordLabels.done,unused:recordLabels.unused},
+ '점검 및 신고':{unchecked:'관리자 미확인',open:'미조치 신고',issue:'이상 보고 전체'}
+}
 let logFilter='all',beforeIds=[null]
 const logState=x=>x.s===3?'done':late(x)?'late':x.s===2?'live':expired(x)?'unused':x.s<2?'pending':'closed'
 function filtered(){
  return records.filter(x=>(!query.from||dayKey(x)>=query.from)&&(!query.to||dayKey(x)<=query.to)&&(!query.team||x.team===query.team)&&(!query.room||x.r.includes(+query.room))&&
- (logFilter==='all'||logState(x)===logFilter||logFilter==='issue'&&issues(x).length||logFilter==='open'&&unresolved(x).length||logFilter==='checked'&&reviewed(x)||logFilter==='unchecked'&&x.s===3&&!reviewed(x)))
+ (logFilter==='all'||logState(x)===logFilter||logFilter==='issue'&&issues(x).length||logFilter==='open'&&unresolved(x).length||logFilter==='unchecked'&&x.s===3&&!reviewed(x)))
 }
 function syncLogs(){const list=filtered();if(offset>=list.length)offset=0;logs=list.slice(offset,offset+31);beforeIds=offset?[null,1]:[null]}
 function logPage(filter,step=0){logFilter=filter;offset=Math.max(0,step?offset+step*30:0);syncLogs();visit();render()}
-function jump(key){admin=1;query={};logFilter=key;offset=0;syncLogs();go(5)}
+function jump(key){
+ admin=1
+ query={}
+ if(key==='unused'){
+  query.from=user.today.slice(0,7)+'-01'
+  query.to=user.today
+ }
+ logFilter=key;offset=0;syncLogs();go(5)}
 function logFields(){
- const select=(k,title,values)=>'<select aria-label="'+title+'" onchange="query.'+k+'=this.value;logPage(logFilter)"><option value="">'+title+' 전체</option>'+values.map(([v,t])=>'<option value="'+esc(v)+'" '+(query[k]===String(v)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'
- return '<div class=logFields>'+['from','to'].map((k,i)=>'<label>'+(i?'종료일':'시작일')+'<input type=date value="'+(query[k]||'')+'" onchange="query.'+k+'=this.value;logPage(logFilter)"></label>').join('')+
- select('team','소속',[...new Set(records.map(x=>x.team))].map(t=>[t,teamLabel(t)]))+select('room','공간',reservable.map((t,i)=>[i,t]))+'</div>'+
- '<div class=row><small>'+filtered().length+'건</small>'+btn('필터 초기화',"query={};logPage('all')",'mini link')+btn('엑셀용 CSV','exportRows()','mini white')+'</div>'
+ const groups=Object.entries(recordOptions).map(([group,options])=>
+  '<optgroup label="'+group+'">'+Object.entries(options).map(([key,title])=>
+   '<option value="'+key+'" '+(key===logFilter?'selected':'')+'>'+title+'</option>').join('')+'</optgroup>').join('')
+ const select=(key,title,values)=>'<label>'+title+'<select onchange="query.'+key+'=this.value;logPage(logFilter)"><option value="">전체</option>'+
+  values.map(([v,t])=>'<option value="'+esc(v)+'" '+(query[key]===String(v)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'
+ const dates=['from','to'].map((k,i)=>'<label>'+(i?'종료일':'시작일')+'<input type=date value="'+(query[k]||'')+'" onchange="query.'+k+'=this.value;logPage(logFilter)"></label>').join('')
+ const state='<label class="stateField">기록 상태<select id="recordStatus" class="'+(logFilter==='all'?'':'filterActive')+'" onchange="logPage(this.value)"><option value="all">전체 기록</option>'+groups+'</select></label>'
+ return '<div class="logFields">'+dates+
+  select('team','소속',[...new Set(records.map(x=>x.team))].map(t=>[t,teamLabel(t)]))+
+  select('room','공간',reservable.map((t,i)=>[i,t]))+state+'</div>'+
+  '<div class="recordTools"><small role="status">'+filtered().length+'건</small>'+btn('필터 초기화',"query={};logPage('all')",'mini link')+btn('엑셀용 CSV','exportRows()','mini white')+'</div>'
 }
 function exportRows(){
  const rows=[['예약번호','소속','공간','예약 시간','상태','미조치 건수','확인 완료','사유 및 메모'],...filtered().map(x=>[x.id,teamLabel(x.team),name(x),period(x),stateText(x),unresolved(x).length,reviewed(x)?'예':'아니오',x.events.map(e=>e.detail?.reason).filter(Boolean).join(' / ')])]
@@ -688,7 +706,7 @@ function stockFields(item){
 }
 function recordBadge(x){
  const state=logState(x)
- return '<span class="recordBadge '+state+'">'+(state==='closed'?states[x.s]:filters[state])+'</span>'
+ return '<span class="recordBadge '+state+'">'+(state==='closed'?states[x.s]:recordLabels[state])+'</span>'
 }
 function period(x){
  const d=x.begins.slice(0,10),last=x.ends.slice(0,10)
@@ -699,7 +717,6 @@ function contact(x){
  return esc(names?.join(', ')||'')
 }
 function recordList(){
- const tabs=Object.entries(filters).map(([key,title])=>btn(title,"logPage('"+key+"')",key===logFilter?'blue mini':'white mini')).join('')
  const list=logs.slice(0,30).map((x,i)=>{
   const count=x.events.reduce((n,e)=>n+e.keys.length,0)
   const flagged=issues(x).length
@@ -709,9 +726,9 @@ function recordList(){
    <span>${period(x)}</span><span>${info.join(' · ')}</span></span>
    <span class="recordMeta">${recordBadge(x)}<span>${reviewed(x)?'확인 완료 · ':''}${flagged?(unresolved(x).length?'미조치 · ':'조치 완료 · '):''}${count?'사진 '+count+'장':'사진 없음'}</span></span>${icon('right',17)}</button>`
  }).join('')
- return logFields()+'<div class="recordTabs">'+tabs+'</div>'+(list||'<p class="notice">해당하는 예약 기록이 없습니다.</p>')+
- '<div class="recordTabs">'+(beforeIds.length>1?btn('이전 30건','logPage(logFilter,-1)','white mini'):'')+
- (logs.length>30?btn('다음 30건','logPage(logFilter,1)','white mini'):'')+'</div>'
+ return logFields()+(list||'<p class="notice">해당하는 예약 기록이 없습니다.</p>')+
+ (beforeIds.length>1||logs.length>30?'<div class="recordTabs">'+(beforeIds.length>1?btn('이전 30건','logPage(logFilter,-1)','white mini'):'')+
+ (logs.length>30?btn('다음 30건','logPage(logFilter,1)','white mini'):'')+'</div>':'')
 }
 function checkLabel(event,key){
  if(key==='issue')return '사용 중 신고 사진'

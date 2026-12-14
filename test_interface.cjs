@@ -55,3 +55,23 @@ const index=fs.readFileSync('dist/index.html','utf8')
 for(const [,asset] of index.matchAll(/(?:src|href)="([^"?]+)/g))assert(fs.existsSync('dist/'+asset),asset)
 console.log('PASS seven pages, eight manager views, modal switching, both QR checklists and asset links')
 
+const audit=instance()
+audit(`
+ records=[data[0],{...data[0],id:11,s:3},{...data[0],id:12,s:3,events:[{action:'review',keys:[]}]}]
+ query={team:'조선대',room:'1'}
+ logFilter='unchecked';syncLogs()
+ assert.deepEqual(logs.map(x=>x.id),[11])
+ const menu=logFields().split('id="recordStatus"')[1].split('</select>')[0]
+ assert.deepEqual(Array.from(menu.matchAll(/<option value="(.*?)"/g),m=>m[1]),['all','live','late','done','unused','unchecked','open','issue'])
+ assert(menu.includes('value="unchecked" selected'))
+ logFilter='done';syncLogs();assert.equal(logs.length,2)
+ logFilter='all';syncLogs();assert.equal(logs.length,3)
+ query.room='0';assert.equal(filtered().length,0)
+`)
+const styles=['home','interface'].map(name=>fs.readFileSync('dist/'+name+'.css','utf8')).join('')
+assert.doesNotMatch(styles,/mix-blend-mode:\s*multiply/)
+for(const name of ['drums','vocal','guitar']){
+ assert(styles.includes(name+'-outline.svg'))
+ assert(fs.existsSync('dist/'+name+'-outline.svg'))
+}
+console.log('PASS status dropdown, combined record filters and mascot masks')

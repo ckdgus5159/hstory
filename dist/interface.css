@@ -38,7 +38,7 @@ main>section,.narrow section,.admin>section,.studioHome .split section{
 main>section>.row:first-child,.narrow section>.row:first-child,.admin section>.row:first-child{min-height:32px}
 .pageIntro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 16px}
 .pageIntro p{margin:5px 0 0;color:var(--secondary);font-size:14px}
-.pageIntro img{flex:none;object-fit:contain;mix-blend-mode:multiply}
+.pageIntro img{flex:none;object-fit:contain;mix-blend-mode:normal}
 .pageIntro+section{margin-top:0}
 .line{border-color:#e8edf5;gap:10px;flex-wrap:wrap}
 .line .grow{min-width:min(150px,100%)}
@@ -225,7 +225,6 @@ dialog .dialogHead button.dismiss{flex:none;width:42px;height:42px;padding:0;bor
  #head .brand{font-size:19px}
  #head .tools button{padding:5px;font-size:12px}
  #head .tools .accountBtn{width:34px}
- .admin .logFields{grid-template-columns:1fr}
  .actionBar button{font-size:13px}
  .admin .tiles button{font-size:13px}
  .line .grow{min-width:100px}
@@ -254,4 +253,32 @@ input[type=checkbox]{padding:0}
 @media(max-width:730px){
  .doorPage .actionBar{display:grid;grid-template-columns:1fr}
  .doorPage .actionBar .blue{order:-1}
+}
+
+/* Only the outside of the character is masked. Match the image's object-fit. */
+img[src="drums.webp"]{--outline:url("drums-outline.svg")}
+img[src="vocal.webp"]{--outline:url("vocal-outline.svg")}
+img[src="guitar.webp"]{--outline:url("guitar-outline.svg")}
+.roomArt img,.pageIntro img,.weekHeading img{
+ background:white;mix-blend-mode:normal;
+ -webkit-mask:var(--outline) center / contain no-repeat;
+ mask:var(--outline) center / contain no-repeat;
+}
+.roomArt img{-webkit-mask-position:right bottom;mask-position:right bottom}
+.admin .logFields{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 10px}
+.admin .logFields label{display:grid;gap:6px;margin:0;font-size:13px;color:var(--secondary)}
+.admin .logFields select,.admin .logFields input{margin:0;color:var(--foreground);padding-inline:10px;font-size:14px;min-height:44px}
+.admin .logFields select{padding-right:31px;text-overflow:ellipsis}
+.admin .logFields .filterActive{border-color:var(--brand);color:var(--brand-ink);background-color:var(--sky);font-weight:650}
+.recordTools{display:flex;gap:5px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.recordTools small{margin-right:auto;font-weight:700}
+.recordTools button.mini{padding-inline:9px;font-size:13px}
+@media(max-width:1100px){
+ .admin .logFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin .logFields .stateField{grid-column:1/-1}
+}
+@media(max-width:374px){
+ .admin .logFields{gap:8px}
+ .admin .logFields input{font-size:12px;padding-inline:4px}
+ .recordTools button.mini{padding-inline:6px;font-size:12px}
 }

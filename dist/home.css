@@ -14,13 +14,13 @@ button.roomCard:hover{box-shadow:0 4px 18px #162e5415}
 .roomArt strong{font-size:21px;font-weight:750;line-height:1.25}
 .roomArt span{font-size:11px;color:#16769c;font-weight:700;margin-top:4px;letter-spacing:.02em}
 .vocal .roomArt span{color:#915b15}
-.roomArt img{position:absolute;bottom:3px;right:5%;height:94%;width:auto;max-width:56%;object-fit:contain;object-position:right bottom;mix-blend-mode:multiply;pointer-events:none}
+.roomArt img{position:absolute;bottom:3px;right:5%;height:94%;width:auto;max-width:56%;object-fit:contain;object-position:right bottom;pointer-events:none}
 .roomInfo{display:grid;gap:4px;padding:14px 20px 17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .roomInfo small{font-weight:500;color:var(--sub);font-size:14px}
 .roomInfo b{font-size:20px;color:var(--accent);letter-spacing:-.04em}
 .weekPanel{padding:18px 22px;margin-top:18px}
 .weekHeading h2{display:flex;align-items:center;gap:6px;letter-spacing:-.04em}
-.weekHeading img{mix-blend-mode:multiply}
+
 .weekHeading{gap:4px}
 .weekHeading .wkClock{font-weight:700;border-radius:14px;white-space:nowrap;padding:5px 11px}
 .weekControls{margin:6px 0 10px}
