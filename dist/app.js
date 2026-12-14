@@ -9,7 +9,7 @@ let doorCodes
 let page=door||location.hash==='#entry'?4:0
 window.addEventListener('hashchange',()=>location.reload())
 const app=document.getElementById('app'),pop=document.getElementById('pop')
-const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),tm=h=>(h>=24?'익일 ':'')+String(Math.floor(h)%24).padStart(2,'0')+(h%1?':30':':00'),date=d=>{let x=new Date(today+d*86400000);return (x.getUTCMonth()+1)+'월 '+x.getUTCDate()+'일 ('+'일월화수목금토'[x.getUTCDay()]+')'},btn=(t,f,c='')=>`<button type="button" class="${c}" onclick="${f}">${t}</button>`,pill=(s,c='')=>`<span class="pill ${c}">${s}</span>`,status=x=>pill(stateText(x),late(x)?'orange':expired(x)||x.blocked?'gray':['orange','','green','gray','gray','gray'][x.s]),name=x=>x.r.length?x.r.map(i=>rooms[i]).join(' · '):x.g.map(i=>gear[i]).join(' · '),time=x=>tm(x.a)+' – '+(x.end!=x.d?date(x.end)+' ':'')+tm(x.b),line=(t,u,c='',pre='')=>`<div class="line">${pre}<div class="grow"><b>${t}</b><div class="muted">${u}</div></div>${c}</div>`,box=(t,c,b='')=>`<section><div class="row"><h2>${t}</h2>${b}</div>${c||'<p class="notice">내역이 없습니다.</p>'}</section>`,ico=i=>'<span class="ico">'+icon(['mic','note','hall'][i])+'</span>',options=(l,j)=>l.map((t,i)=>`<option value="${i}" ${i==j?'selected':''}>${t}</option>`).join(''),modal=(t,c)=>{pop.innerHTML='<div class="row"><h2>'+t+'</h2>'+btn(icon('x')+'닫기','pop.close()')+'</div>'+c;pop.showModal()},go=i=>{if(i===1){mode='book';day=0}navigate(i)},form=(body,fn,title)=>`<form onsubmit="event.preventDefault();${fn}">${body}<div class=error id=err></div><button class=blue>${title}</button></form>`
+const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),tm=h=>(h>=24?'익일 ':'')+String(Math.floor(h)%24).padStart(2,'0')+(h%1?':30':':00'),date=d=>{let x=new Date(today+d*86400000);return (x.getUTCMonth()+1)+'월 '+x.getUTCDate()+'일 ('+'일월화수목금토'[x.getUTCDay()]+')'},btn=(t,f,c='')=>`<button type="button" class="${c}" onclick="${f}">${t}</button>`,pill=(s,c='')=>`<span class="pill ${c}">${s}</span>`,status=x=>pill(stateText(x),late(x)?'orange':expired(x)||x.blocked?'gray':['orange','','green','gray','gray','gray'][x.s]),name=x=>x.r.length?x.r.map(i=>rooms[i]).join(' · '):x.g.map(i=>gear[i]).join(' · '),time=x=>tm(x.a)+' – '+(x.end!=x.d?date(x.end)+' ':'')+tm(x.b),line=(t,u,c='',pre='')=>`<div class="line">${pre}<div class="grow"><b>${t}</b><div class="muted">${u}</div></div>${c}</div>`,box=(t,c,b='')=>`<section><div class="row"><h2>${t}</h2>${b}</div>${c||'<p class="notice">내역이 없습니다.</p>'}</section>`,ico=i=>'<span class="ico">'+icon(['mic','note','hall'][i])+'</span>',options=(l,j)=>l.map((t,i)=>`<option value="${i}" ${i==j?'selected':''}>${t}</option>`).join(''),modal=(t,c)=>{if(!pop.open)visit(true);pop.innerHTML='<div class="row"><h2>'+t+'</h2>'+btn(icon('x')+'닫기','pop.close()')+'</div>'+c;pop.showModal()},go=i=>{if(i===1){mode='book';day=0}navigate(i)},form=(body,fn,title)=>`<form onsubmit="event.preventDefault();${fn}">${body}<div class=error id=err></div><button class=blue>${title}</button></form>`
 const reservable=rooms.slice(0,2)
 let weekRoom=0,weekOffset=0
 function weekRows(d){
@@ -21,7 +21,7 @@ function weekDetail(d){
 }
 function weekSelect(room,offset){
  weekRoom=room
- weekOffset=offset
+ weekOffset=offset;visit()
  $('roomWeek').outerHTML=weekSchedule()
 }
 function weekSchedule(){
@@ -71,7 +71,7 @@ function inventoryRows(room,adminView=false){
 }
 let equipmentRoom=1
 function pickEquipment(i){
- equipmentRoom=i
+ equipmentRoom=i;visit()
  const panel=$('stockTabs')
  panel.innerHTML=inventoryPanel()
  panel.querySelector('[aria-pressed=true]').focus({preventScroll:true})
@@ -116,8 +116,12 @@ function availability(){
  return '<div class="avail">'+reservable.map((room,i)=>{
   const list=data.filter(x=>x.r.includes(i)&&x.s<3&&x.d===0&&x.b>now).sort((a,b)=>a.a-b.a)
   const x=list[0],end=x?.a??26
-  const label=data.some(x=>late(x)&&x.r.includes(i))?'퇴실 확인 필요':now<9?'09:00 운영 시작':x&&(x.a<=now||x.s===2)?stateText(x)+' · '+tm(x.b)+'까지':duration(Math.floor((end-now)*60))+' 이용 가능'
-  return '<div><small>'+room+'</small><b>'+label+'</b><small>'+(x?(x.a>now&&x.s!==2?tm(x.a)+' '+stateText(x)+' 시작':'현재 일정 기준'):'익일 02:00 마감')+'</small></div>'
+  const active=x&&(x.a<=now||x.s===2)
+  const overdue=data.some(y=>late(y)&&y.r.includes(i))
+  const heading=overdue?'퇴실 확인 필요':active?stateText(x):now<9?'운영 시작':!x?'마감까지':x.blocked?'예약 차단까지':'다음 예약까지'
+  const label=overdue?'관리자 확인 중':active?tm(x.b)+'까지':now<9?'09:00':duration(Math.floor((end-now)*60))+' 이용 가능'
+  const detail=x?tm(x.a)+' · '+(x.blocked?'예약 차단':teams[x.t]||'예약')+(x.s===0?' (승인 대기)':''):'익일 02:00 마감'
+  return '<div><strong>'+room+'</strong><small>'+heading+'</small><b>'+label+'</b><small>'+detail+'</small></div>'
  }).join('')+'</div>'
 }
 function plan(m){mode=m;range=[];day=0;navigate(1)}
@@ -130,7 +134,7 @@ function booking(){
  '<div class=row><h3>이용 시간</h3>'+btn('다시 선택','resetRange()','link mini')+'</div><p class=muted>시작 블록과 마지막 블록을 누르세요. 한 칸은 30분입니다.'+(block?'':' 최대 8칸(4시간)')+'</p><div id=slots></div>'+
  '<div id=selection aria-live=polite></div>'+
  (block?'<label>차단 사유<input required id=purpose maxlength=600></label>':
- (direct?affiliationFields('','affiliation'):'<p class=notice>'+esc(user.team)+' · 승인 후 이용 가능 · 진행 중 최대 3건</p>')+
+ (direct?affiliationFields('','affiliation'):'<p class=notice>'+esc(teamLabel(user.team))+' · 승인 후 이용 가능 · 진행 중 최대 3건</p>')+
  '<div id=instruments><label>사용 악기</label>'+checks(gear,'eq')+'</div><label>이용 목적<input required id=purpose maxlength=600 placeholder="공연 준비"></label><label>실제 이용자 이름 (1명)<input id=extra required maxlength=60 pattern="[^,，、;；]+"></label><p class=muted>메인홀은 입·퇴실 시 함께 점검합니다.</p>'),
  'applyBooking(this)',block?'차단 등록':direct?'즉시 예약 확정':'승인 요청'))+'</div>'
 }
@@ -184,7 +188,7 @@ function applyBooking(f){
  if(mode==='block')payload.reason=m
  if(mode==='direct')payload.affiliation=teamValue(f)
  const op=mode
- act(async()=>{await api(op,payload);page=op==='book'?2:5;admin=0;mode='book'},op==='book'?'승인을 요청했습니다.':'등록했습니다.')
+ act(async()=>{await api(op,payload);page=op==='book'?2:5;admin=0;mode='book';visit(false,true)},op==='book'?'승인을 요청했습니다.':'등록했습니다.')
 }
 const endpoint='https://asbsiylomrpjvaixywph.supabase.co/rest/v1/rpc/hs_api'
 const publishable='sb_publishable_Ea8RhrPupxfCCOJ20DsmcQ_zjTx71BS'
@@ -216,7 +220,7 @@ async function refresh(){
  tasks=user.tasks.map(esc)
  allowed=user.allowed
  manuals=user.guides
- teams=user.rows.map(x=>esc(x.team||''))
+ teams=user.rows.map(x=>esc(x.blocked?'예약 차단':teamLabel(x.team)))
  data=user.rows.map((x,t)=>{
   const from=hours(x.begins), to=hours(x.ends)
   const d=Math.floor((from-2)/24), end=Math.ceil((to-2)/24)-1
@@ -250,6 +254,7 @@ function navigate(i){
  if(busy)return
  pop.close()
  page=i
+ visit()
  if(i===1)day=0
  if(page!==4&&location.hash)history.replaceState(null,'',location.pathname)
  if(i!==1)render();else app.innerHTML='<p class=notice>예약 시간을 확인하고 있습니다.</p>'
@@ -260,7 +265,7 @@ function render(){
  $('head').innerHTML='<button class="brand" onclick="go(0)">'+icon('logo',28)+'H.story</button><nav>'+
  pages.slice(0,4).map((t,i)=>btn('<span class=mobile>'+icon(['home','cal','list','book'][i])+'</span>'+t,'go('+i+')',page===i?'on':'')).join('')+'</nav><div class=tools>'+
  btn(icon('qr',18)+'입·퇴실','go(4)','soft')+(user.manager?btn('관리','go(5)'):'')+btn(user.login?'내 정보':'로그인',user.login?'go(6)':'login()','white')+'</div>'
- app.innerHTML=(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
+ app.innerHTML=backControl()+(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
  '<footer>H.story　·　한국 시간 '+user.now.slice(11,16)+' 기준 '+btn('새로고침','act(async()=>{})','link')+'</footer>'
  if(page===1&&user.login)resetRange()
 }
@@ -309,11 +314,11 @@ function signIn(f){
  act(async()=>{sessionStorage.hs=(await api('login',Object.fromEntries(new FormData(f)))).ticket},'로그인했습니다.')
 }
 function profile(){
- return '<div class=narrow>'+box('내 정보',line(esc(user.login),esc(user.team),pill(roleNames[user.role]))+
+ return '<div class=narrow>'+box('내 정보',line(esc(user.login),esc(teamLabel(user.team)),pill(roleNames[user.role]))+
  btn('로그아웃','logout()','white')+form('<label>현재 비밀번호<input type=password name=old required></label><label>새 비밀번호<input name=password type=password minlength=10 required></label>','updatePassword(this)','비밀번호 변경 후 로그아웃'))+'</div>'
 }
-function logout(){act(async()=>{await api('logout');sessionStorage.removeItem('hs');page=0;logs=[]})}
-function updatePassword(f){act(async()=>{await api('password',Object.fromEntries(new FormData(f)));page=0},'변경했습니다. 다시 로그인하세요.')}
+function logout(){act(async()=>{await api('logout');sessionStorage.removeItem('hs');page=0;logs=[];visit(false,true)})}
+function updatePassword(f){act(async()=>{await api('password',Object.fromEntries(new FormData(f)));page=0;visit(false,true)},'변경했습니다. 다시 로그인하세요.')}
 function names(input){return (input||'').split(',').map(x=>x.trim()).filter(Boolean)}
 function savePeople(i,f){
  const p=new FormData(f).getAll('person').map(j=>user.rows[i].p[j]).concat(names($('joiner').value))
@@ -483,7 +488,7 @@ let x=data[i],out=x.s==2,next=door?(x.following||[]):data.filter(y=>!y.blocked&&
 window.nextBookings=next
 const identity=door?affiliationFields('', 'affiliation'):''
 const confirmation=door?'<label><input type="checkbox" required id="confirmed"> 모든 공간의 점검 내용을 확인했습니다.</label>':''
-modal(door?doorLabel+' 체크리스트':out?'퇴실 체크리스트':'입실 체크리스트',line(name(x),(door?date(x.d):teams[x.t])+' · '+time(x))+form(identity+'<label for="actor">이름</label><input id=actor maxlength=60 required pattern=".*\\S.*" placeholder="체크리스트 작성자 이름">'+(out&&next.length?'<label><input type=checkbox id=pass onchange="togglePass('+i+')"> 다음 예약자에게 인계합니다</label><select hidden id=team onchange="togglePass('+i+')"><option value="">다음 예약 소속 선택</option>'+next.map(y=>'<option value="'+y.id+'">'+(door?esc(y.team):teams[y.t])+' · '+name(y)+'</option>').join('')+'</select><div id=feedback class=muted></div>':'')+(out?'':'<p class=notice>눈으로 확인한 이상만 체크하고 사진을 첨부하세요. 사용 중 발견한 문제는 퇴실 QR에서 신고하세요. 담당자에게도 직접 연락해 주세요.</p>')+checkAreas(x,list,out)+confirmation+(out?'<p class=notice>체크 후 사진을 첨부하세요. 제출이 완료될 때까지 창을 닫지 마세요.</p>':''),'finishCheck('+i+',this)',door?doorLabel+' 제출':out?'퇴실 제출':'입실 제출'))
+modal(door?doorLabel+' 체크리스트':out?'퇴실 체크리스트':'입실 체크리스트',line(name(x),(door?date(x.d):teams[x.t])+' · '+time(x))+form(identity+'<label for="actor">이름</label><input id=actor maxlength=60 required pattern=".*\\S.*" placeholder="체크리스트 작성자 이름">'+(out&&next.length?'<label><input type=checkbox id=pass onchange="togglePass('+i+')"> 다음 예약자에게 인계합니다</label><select hidden id=team onchange="togglePass('+i+')"><option value="">다음 예약 소속 선택</option>'+next.map(y=>'<option value="'+y.id+'">'+(door?esc(teamLabel(y.team)):teams[y.t])+' · '+name(y)+'</option>').join('')+'</select><div id=feedback class=muted></div>':'')+(out?'':'<p class=notice>눈으로 확인한 이상만 체크하고 사진을 첨부하세요. 사용 중 발견한 문제는 퇴실 QR에서 신고하세요. 담당자에게도 직접 연락해 주세요.</p>')+checkAreas(x,list,out)+confirmation+(out?'<p class=notice>체크 후 사진을 첨부하세요. 제출이 완료될 때까지 창을 닫지 마세요.</p>':''),'finishCheck('+i+',this)',door?doorLabel+' 제출':out?'퇴실 제출':'입실 제출'))
 }
 function togglePass(i){let on=$('pass').checked;$('team').hidden=!on;let n=nextBookings.find(y=>String(y.id)==$('team').value);$('feedback').textContent=!on?'':n?'인계하는 방의 에어컨·조명만 면제됩니다. 메인홀은 점검해 주세요.':'다음 예약의 소속을 정확히 선택해 주세요.'
 document.querySelectorAll('.task').forEach(t=>{t.hidden=!!(on&&n&&n.r.includes(+t.dataset.room)&&t.dataset.skip=='true');t.querySelectorAll('input').forEach(v=>v.disabled=t.hidden)})}
@@ -580,16 +585,16 @@ function filtered(){
  (logFilter==='all'||logState(x)===logFilter||logFilter==='issue'&&issues(x).length||logFilter==='open'&&unresolved(x).length||logFilter==='checked'&&reviewed(x)||logFilter==='unchecked'&&x.s===3&&!reviewed(x)))
 }
 function syncLogs(){const list=filtered();if(offset>=list.length)offset=0;logs=list.slice(offset,offset+31);beforeIds=offset?[null,1]:[null]}
-function logPage(filter,step=0){logFilter=filter;offset=Math.max(0,step?offset+step*30:0);syncLogs();render()}
+function logPage(filter,step=0){logFilter=filter;offset=Math.max(0,step?offset+step*30:0);syncLogs();visit();render()}
 function jump(key){admin=1;query={};logFilter=key;offset=0;syncLogs();go(5)}
 function logFields(){
  const select=(k,title,values)=>'<select aria-label="'+title+'" onchange="query.'+k+'=this.value;logPage(logFilter)"><option value="">'+title+' 전체</option>'+values.map(([v,t])=>'<option value="'+esc(v)+'" '+(query[k]===String(v)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'
  return '<div class=logFields>'+['from','to'].map((k,i)=>'<label>'+(i?'종료일':'시작일')+'<input type=date value="'+(query[k]||'')+'" onchange="query.'+k+'=this.value;logPage(logFilter)"></label>').join('')+
- select('team','소속',[...new Set(records.map(x=>x.team))].map(t=>[t,t]))+select('room','공간',reservable.map((t,i)=>[i,t]))+'</div>'+
+ select('team','소속',[...new Set(records.map(x=>x.team))].map(t=>[t,teamLabel(t)]))+select('room','공간',reservable.map((t,i)=>[i,t]))+'</div>'+
  '<div class=row><small>'+filtered().length+'건</small>'+btn('필터 초기화',"query={};logPage('all')",'mini link')+btn('엑셀용 CSV','exportRows()','mini white')+'</div>'
 }
 function exportRows(){
- const rows=[['예약번호','소속','공간','예약 시간','상태','미조치 건수','확인 완료','사유 및 메모'],...filtered().map(x=>[x.id,x.team,name(x),period(x),stateText(x),unresolved(x).length,reviewed(x)?'예':'아니오',x.events.map(e=>e.detail?.reason).filter(Boolean).join(' / ')])]
+ const rows=[['예약번호','소속','공간','예약 시간','상태','미조치 건수','확인 완료','사유 및 메모'],...filtered().map(x=>[x.id,teamLabel(x.team),name(x),period(x),stateText(x),unresolved(x).length,reviewed(x)?'예':'아니오',x.events.map(e=>e.detail?.reason).filter(Boolean).join(' / ')])]
  const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));link.download='Hstory-'+user.today+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
@@ -614,7 +619,7 @@ function dashboard(){
  return '<div class=tiles>'+tiles.map(([t,n,f],i)=>btn(t+'<b>'+n+'</b>',f,n&&[3,4,6].includes(i)?'alert':'soft')).join('')+'</div>'+
  adminActions()+'<h3>소속별 이용 통계</h3><input type=month aria-label="통계 월" value="'+month+'" onchange="month=this.value;render()">'+
  '<div style="overflow:auto"><table class=stats><tr><th>소속</th><th>확정</th><th>완료</th><th>미사용</th><th>시간</th><th>이용률</th></tr>'+
- tr('전체',group)+[...new Set([...affiliations,...group.map(x=>x.team)])].map(t=>tr(t,group.filter(x=>x.team===t))).join('')+'</table></div>'+
+ tr('전체',group)+[...new Set([...affiliations,...group.map(x=>x.team)])].map(t=>tr(teamLabel(t),group.filter(x=>x.team===t))).join('')+'</table></div>'+
  '<p class=muted>운영일 기준 · 확정은 이용 예정과 완료, 미사용을 포함합니다. 시간은 사용 완료한 예약의 배정 시간이며 두 방을 함께 예약해도 한 번만 계산합니다. 이용률은 완료 ÷ (완료 + 미사용)입니다.</p>'
 }
 function adminActions(){return '<div class=recordTabs>'+btn('직접 예약',"plan('direct')",'blue')+btn('예약 차단',"plan('block')",'white')+btn('온라인 입·퇴실','go(4)','soft')+'</div>'}
@@ -655,7 +660,7 @@ function recordList(){
  const list=logs.slice(0,30).map((x,i)=>{
   const count=x.events.reduce((n,e)=>n+e.keys.length,0)
   const flagged=issues(x).length
-  const info=[esc(x.team),contact(x),x.s<2?(hours(x.ends)<=now?'기간 종료':states[x.s]):''].filter(Boolean)
+  const info=[esc(teamLabel(x.team)),contact(x),x.s<2?(hours(x.ends)<=now?'기간 종료':states[x.s]):''].filter(Boolean)
   return `<button class="recordCard ${logState(x)}" onclick="openRecord(${i})">
    <span class="recordMain"><span class="recordTitle">${name(x)} <small>#${x.id}</small></span>
    <span>${period(x)}</span><span>${info.join(' · ')}</span></span>
@@ -680,19 +685,19 @@ function openRecord(index){
  const names={...actions12,book:'예약 신청',approve:'예약 승인',reject:'거절',cancel:'취소',people:'인원 변경',enter:room?'입실':'수령',exit:room?'퇴실':'반납'}
  const events=x.events.map((e,i)=>{
   const info=e.detail||{},checks=info.checks||[]
-  const actor=[e.actor||e.login,info.affiliation,info.guest?'현장 QR':''].filter(Boolean).map(esc).join(' · ')
+  const actor=[e.actor||e.login,teamLabel(info.affiliation),info.guest?'현장 QR':''].filter(Boolean).map(esc).join(' · ')
   const photos=e.keys.map((key,j)=>`<figure><button type="button" class="evidence" data-event="${i}" data-file="${j}">사진 불러오는 중…</button><figcaption>${checkLabel(e,key)}</figcaption></figure>`).join('')
   const report=e.action==='enter'?(checks.length?'<strong class="issue">이상 보고</strong>':'이상 없음'):e.action==='exit'?'점검 완료':''
   return `<article class="eventReport"><b>${names[e.action]||esc(e.action)} #${e.id}</b><div>${esc(info.reason||"")}${info.issue?" · 신고 #"+info.issue:""}</div>
     <time>${new Date(e.logged).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</time>
     <div class="muted">${actor}</div>
     ${e.action==='people'?esc((info.people||[]).join(', ')):''}
-    ${info.handover?'인계 소속 · '+esc(info.handover)+'<br>':''}${report}${info.hallChecked?'<div class=muted>메인홀 점검 완료</div>':''}
+    ${info.handover?'인계 소속 · '+esc(teamLabel(info.handover))+'<br>':''}${report}${info.hallChecked?'<div class=muted>메인홀 점검 완료</div>':''}
     ${checks.length?'<ul>'+checks.map(k=>'<li>'+checkLabel(e,k)+'</li>').join('')+'</ul>':''}
     ${photos?'<div class="proofGrid">'+photos+'</div>':''}</article>`
  }).join('')
  modal('예약 상세 #'+x.id,'<div class="recordView">'+line(name(x),period(x),recordBadge(x))+
-  line(esc(x.team),[contact(x),esc(x.m)].filter(Boolean).join(' · '))+
+  line(esc(teamLabel(x.team)),[contact(x),esc(x.m)].filter(Boolean).join(' · '))+
   recordActions(x)+btn('입실 · 퇴실 사진 비교','comparePhotos('+index+')','soft wide')+(events||'<p>등록된 기록이 없습니다.</p>')+'</div>')
  pop.scrollTop=0
  pop.querySelectorAll('.evidence').forEach(el=>loadProof(el,x.events[+el.dataset.event]))
@@ -748,7 +753,7 @@ function accounts(){
   const editable = m.role === 'representative' || (developer && m.role === 'manager')
   const controls = editable ? btn('수정','member('+i+')','mini white') : ''
   const badge = pill(roleNames[m.role],m.role==='representative'?'gray':'')
-  return line(esc(m.login),esc(m.team)+(m.enabled?'':' · 사용 중지'),badge+controls)
+  return line(esc(m.login),esc(teamLabel(m.team))+(m.enabled?'':' · 사용 중지'),badge+controls)
  })
  return '<div class="pick" style="margin:16px 0">'+actions+'</div>'+rows.join('')
 }
@@ -765,7 +770,7 @@ function affiliationFields(team = '', fieldName = 'team'){
   options+'<option value="other"'+(custom?' selected':'')+'>기타</option></select></label>'+
   '<div'+(custom?'':' hidden')+'><label>소속 직접 입력'+
   '<input name="customTeam" maxlength="40" pattern=".*\\S.*" placeholder="소속명을 입력하세요" '+
-  (custom?'required':'disabled')+' value="'+esc(custom?team:'')+'"></label></div>'
+  (custom?'required':'disabled')+' value="'+esc(custom?team:'')+'"></label>'+(fieldName==='team'||!door?'<small class=muted>예약 현황에 기타(입력한 소속)으로 공개됩니다. 소속명만 입력하세요.</small>':'')+'</div>'
 }
 
 function toggleAffiliation(select){
@@ -805,11 +810,65 @@ async function saveMember(f){
     !await askUser(payload.login+' 계정에 관리자 권한을 부여할까요?'))return
  act(()=>api('member',payload),'계정을 저장했습니다.')
 }
+function teamLabel(value){
+ const t=(value||'').trim()
+ return !t||affiliations.includes(t)||t==='기타'||/^기타\(.+\)$/.test(t)?t:'기타('+t+')'
+}
+function route(){
+ return {page,admin,mode,weekRoom,weekOffset,equipmentRoom,logFilter,query:{...query},offset,month}
+}
+let tracking=false,level=0
+function visit(panel=false,replace=false){
+ if(!tracking)return
+ const previous=history.state
+ const next=route()
+ if(!panel&&!replace&&!previous?.panel&&JSON.stringify(previous?.view)===JSON.stringify(next))return
+ if(previous?.panel&&!panel)replace=true
+ if(!replace){
+  if(previous?.hs)history.replaceState({...previous,scroll:window.scrollY},'')
+  level++
+ }
+ history[replace?'replaceState':'pushState']({hs:true,level,view:next,panel,scroll:window.scrollY},'')
+}
+function backControl(){
+ return tracking&&level>0?btn('‹ 뒤로가기','history.back()','link mini backLink'):''
+}
+function connectNavigation(){
+ tracking=true
+ history.scrollRestoration='manual'
+ visit(false,true)
+ pop.addEventListener('cancel',event=>{
+  if(history.state?.panel){event.preventDefault();history.back()}
+ })
+ pop.addEventListener('close',()=>{
+  if(!pop.open&&history.state?.panel)history.back()
+ })
+ window.addEventListener('popstate',event=>{
+  const state=event.state
+  if(!state?.hs)return
+  level=state.level
+  if(state.panel){visit(false,true);return}
+  if(pop.open)pop.close()
+  const view=state.view
+  if(!view||door)return
+  if(JSON.stringify(route())===JSON.stringify(view))return
+  ;({page,admin,mode,weekRoom,weekOffset,equipmentRoom,logFilter,query,offset,month}=view)
+  if(!user.manager){mode='book';if(page===5)page=0}
+  if(!user.login&&[1,2,4,6].includes(page))page=0
+  if(page===1){day=0;range=[]}
+  if(!user.now)return
+  render()
+  window.scrollTo(0,state.scroll||0)
+  if(!busy&&[1,2,4,5].includes(page))act(async()=>{})
+ })
+}
+
 async function boot(){
  app.innerHTML='<p class=notice>연습실 일정을 불러오고 있습니다.</p>'
  try{await refresh()}catch(e){
  app.innerHTML=box('H.story','<p>일정을 불러올 수 없습니다. '+esc(e.message)+'</p>'+btn('다시 연결','boot()','soft'))
  }
 }
+if(typeof history!=='undefined'&&history.pushState)connectNavigation()
 boot()
 setInterval(()=>{if(!completed&&user.now&&!busy&&!pop.open&&[0,2,4].includes(page)&&!document.hidden)act(async()=>{})},60000)

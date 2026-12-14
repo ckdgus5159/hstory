@@ -128,7 +128,7 @@ begin
    'blocked',blocked,'reason',case when (u.manager or owner_id=u.login) and s in (4,5) then
     (select e.detail->>'reason' from hstory.events e where e.booking=bookings.id and e.action in ('reject','cancel') order by e.id desc limit 1) end,
    'mine',coalesce(owner_id=u.login,false),'team',case when blocked then '예약 차단' when u.login is not null then team
-     when cardinality(r)>0 and s in (0,1,2) then case when team in ('하음성','조선대','전남대','본부','북구','광산') then team else '기타' end end,
+     when cardinality(r)>0 and s in (0,1,2) then team end,
    'm',case when owner_id=u.login or u.manager then m end,'p',case when owner_id=u.login or u.manager then p end) order by begins)
    from hstory.bookings where (s<3 and (s=2 or ends>today)) or ((u.manager or owner_id=u.login) and ends>today-60)),'[]'));
  end if;
