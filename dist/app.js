@@ -1,4 +1,4 @@
-const paths={camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',logo:'M2 11v3m5-8v13M12 2v20m5-16v12m5-9v5',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',book:'M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7h0',user:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2q0-5 8-5t8 5v2',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8',note:'M9 17V6l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0m12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',hall:'M3 3h18v18H3zM7 3q0 8-4 9 4 2 4 9M17 3q0 8 4 9-4 2-4 9M3 17h18',plus:'M5 12h14M12 5v14',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',admin:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
+const paths={camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',book:'M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7h0',user:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2q0-5 8-5t8 5v2',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8',note:'M9 17V6l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0m12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',hall:'M3 3h18v18H3zM7 3q0 8-4 9 4 2 4 9M17 3q0 8 4 9-4 2-4 9M3 17h18',plus:'M5 12h14M12 5v14',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',admin:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
 const icon=(k,n=20)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k=='logo'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
 const rooms=['보컬방','악기방','메인홀'],states=['승인 대기','예약 완료','이용 중','사용 완료','거절','취소'],pages=['홈','예약','예약 현황','매뉴얼','입·퇴실','관리자','내 정보']
 let data=[], gear=[], teams=[], tasks=[], allowed=[], manuals=[], logs=[], user={}, now, today, start, day=0, admin=7
@@ -297,9 +297,10 @@ function navigate(i){
  scrollTo(0,0)
  if([0,1,2,4,5].includes(i))act(async()=>{})
 }
+const brandLabel='<img src="hstory.webp" width="32" height="32" alt="">H.story'
 let renderedView=''
 function render(){
- $('head').innerHTML='<button class="brand" onclick="go(0)">'+icon('logo',28)+'H.story</button><nav aria-label="주 메뉴">'+
+ $('head').innerHTML='<button class="brand" onclick="go(0)">'+brandLabel+'</button><nav aria-label="주 메뉴">'+
  pages.slice(0,4).map((t,i)=>btn('<span class=mobile>'+icon(['home','cal','list','book'][i])+'</span>'+t,'go('+i+')',page===i?'on':'')).join('')+'</nav><div class=tools>'+
  btn(icon('qr',18)+'입·퇴실','go(4)','soft')+(user.manager?btn('관리','go(5)'):'')+btn(icon('user',21)+'<span class="accountLabel">'+(user.login?'내 정보':'로그인')+'</span>',user.login?'go(6)':'login()','accountBtn')+'</div>'
  app.innerHTML=backControl()+(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
@@ -364,7 +365,7 @@ function savePeople(i,f){
  act(()=>api('people',{id:data[i].id,p:[...new Set(p)],actor:$('writer').value}),'인원 변경 완료')
 }
 function renderDoor(){
- $('head').innerHTML='<div class="brand">'+icon('logo',28)+'H.story</div><a href="/">홈으로</a>'
+ $('head').innerHTML='<div class="brand">'+brandLabel+'</div><a href="/">홈으로</a>'
  if(completed){
   app.innerHTML='<div class="narrow">'+box(doorLabel+' 완료',line(completed,doorLabel+' 체크리스트를 제출했습니다.',pill('저장 완료','green'))+
    btn('다른 예약 선택','location.reload()','wide soft'))+'</div>'

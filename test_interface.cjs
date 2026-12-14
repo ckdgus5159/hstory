@@ -28,6 +28,7 @@ function validate(html){
 }
 const run=instance()
 for(let i=0;i<=6;i++)validate(run('page='+i+';render();app.innerHTML'))
+assert.match(run("document.getElementById('head').innerHTML"),/hstory\.webp/);assert(fs.existsSync("dist/hstory.webp"))
 for(let i=0;i<8;i++){
  const html=run('admin='+i+';manage()')
  validate(html)
@@ -44,6 +45,7 @@ assert.doesNotMatch(run('user.manager=false;qr()'),/onclick="check\(/)
 for(const dir of ['enter','exit']){
  const guest=instance('#'+dir+'='+'1'.repeat(48))
  const h=guest('user.manager=false;user.login=null;data[0].s='+(dir==='enter'?1:2)+';renderDoor();app.innerHTML')
+ assert.match(guest("document.getElementById('head').innerHTML"),/hstory\.webp/)
  validate(h)
  assert.match(h,/체크리스트/)
  const sheet=guest('check(0);pop.innerHTML')
