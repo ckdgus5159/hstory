@@ -129,6 +129,15 @@ button.wkEntry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-a
 .loanSetting{margin-top:7px}.loanSetting button.mini{font-size:12px;min-height:32px;padding:5px 9px;white-space:normal}
 @media(max-width:550px){.inventoryRow{gap:8px}.inventoryRow .qty{padding:4px 9px}.admin .inventoryRow>.ico{display:none}.inventoryTools button{flex:1}}
 .stockRooms{margin:14px 0 4px}
+.avail,.roomChoice,.compare,.tiles,.logFields,.slotgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.avail{margin:18px 0}.avail>div{border:1px solid #d5e6f5;background:white;padding:16px;border-radius:16px}.avail small,.slotgrid small{display:block;color:#61758a}.avail b{display:block;color:#075fba;font-size:18px;margin:4px 0}
+.roomChoice label{margin:0;padding:14px 8px;border:1px solid #d9e5f0;border-radius:12px;text-align:center;cursor:pointer}.roomChoice label:has(:checked){border-color:#1477df;background:#eef7ff;color:#0465ba}
+.slotgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.slotgrid button{border:1px solid #cfdfed;min-height:48px;padding:4px 0;flex-direction:column;gap:0;font-variant-numeric:tabular-nums}.slotgrid button:disabled{background:#f3f5f8;color:#8995a1;opacity:1;border-color:transparent;cursor:default}.slotgrid small{font-size:10px}.slotgrid [aria-pressed=true]{background:#086ed2;color:white;border-color:#086ed2}
+#slots h4{margin:15px 0 7px;font-size:14px}#selection{position:sticky;bottom:12px;z-index:2;background:#eaf5ff;border:1px solid #c6e4ff;color:#064d97;text-align:center;font-weight:bold;border-radius:12px;padding:13px;margin:18px 0;box-shadow:0 4px 10px #16324d0a}
+.wkBlockOff,.wkBlock.wkBlockOff{background:#546372!important;color:white!important}.wkKey,.recordTabs{flex-wrap:wrap}
+.tiles,.logFields{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;margin:16px 0}.tiles button{flex-direction:column;padding:12px 4px;white-space:normal;font-size:14px}.tiles b{font-size:24px}.tiles .alert,.recordBadge.late{background:#fff0ed;color:#b73722}.recordCard.late{border-left:4px solid #dc4c38}.logFields>*{min-width:0}.logFields input,.logFields select{width:100%;min-width:0;margin-bottom:0}
+.stats{width:100%;border-collapse:collapse;white-space:nowrap;margin-top:14px}.stats td,.stats th{text-align:right;border-bottom:1px solid #e5eef7;padding:10px}.stats th:first-child{text-align:left}.stats tr:nth-child(2){background:#eff7ff;font-weight:bold}.compare .evidence{width:100%}.compare>div{min-width:0}
+@media(max-width:680px){.logFields,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.slotgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.avail>div{padding:12px}.avail b{font-size:15px}.avail small{font-size:12px}.slotgrid button{font-size:14px}.admin .line,.narrow .line{flex-wrap:wrap}.admin .line .grow,.narrow .line .grow{min-width:45%}#selection{bottom:78px;font-size:14px}}
 </style>
 <header><div id=head></div></header><main id=app></main><dialog id=pop></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=11"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=12"></script></html>
