@@ -1,0 +1,257 @@
+/* Shared controls and typography across booking, checklists and management */
+:root {
+ --brand:#2566ed;
+ --brand-ink:#1853c6;
+ --foreground:#142339;
+ --secondary:#54657c;
+ --edge:#e0e7f1;
+ --paper:#fff;
+ --sky:#edf4ff;
+ --canvas:#f2f6fc;
+ --danger:#b52c40;
+ --ease:cubic-bezier(.2,.72,.26,1);
+}
+html{scroll-padding-block:18px 96px}
+body {
+ background:var(--canvas);color:var(--foreground);
+ font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+ font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums;
+ letter-spacing:-.025em;-webkit-text-size-adjust:100%;
+}
+h1,h2,h3,.brand{line-height:1.35;font-weight:750;letter-spacing:-.04em}
+h1{font-size:clamp(23px,3vw,29px)}
+h2{font-size:clamp(18px,2.4vw,21px)}
+small,.muted,footer{color:var(--secondary)}
+p{line-height:1.65}
+header{border-color:var(--edge)}
+#head .brand{padding-inline:0;gap:6px}
+#head .brand svg,.ico{color:var(--brand)}
+#head .tools a{color:var(--brand-ink)}
+#head .accountBtn{gap:6px}
+#head nav button.on{color:var(--brand-ink);background:none;border-color:var(--brand)}
+#head nav button{position:relative}
+#head nav button[aria-busy=true]{opacity:.85}
+main{min-width:0}
+main>section,.narrow section,.admin>section,.studioHome .split section{
+ border:0;box-shadow:0 2px 7px #102d5605;border-radius:20px;padding:24px;
+}
+main>section>.row:first-child,.narrow section>.row:first-child,.admin section>.row:first-child{min-height:32px}
+.pageIntro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 16px}
+.pageIntro p{margin:5px 0 0;color:var(--secondary);font-size:14px}
+.pageIntro img{flex:none;object-fit:contain;mix-blend-mode:multiply}
+.pageIntro+section{margin-top:0}
+.line{border-color:#e8edf5;gap:10px;flex-wrap:wrap}
+.line .grow{min-width:min(150px,100%)}
+.grow>.muted:not(:empty){margin-top:4px;line-height:1.5}
+.line b,.inventoryRow b{font-weight:700}
+.line:has(.actionBar){padding:17px 0}
+.actionBar{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.line>.pill{flex-shrink:0}
+.actionBar .blue{order:2}
+button,a.link,.picker{touch-action:manipulation}
+button.blue,button.blue:hover,button.blue.bookRoom{
+ background:var(--brand);color:white;box-shadow:none;border-radius:13px;
+}
+button.white,button.soft,button.link,a.link,.picker,summary,.danger{border-radius:12px;box-shadow:none}
+button.white{border-color:#d6dfeb;color:#324661}
+button.soft,button.link,a.link,.picker,summary{color:var(--brand-ink);background:var(--sky)}
+button.link,a.link{background:transparent}
+button.link:hover,a.link:hover{background:var(--sky)}
+button.danger{color:var(--danger);background:#fff1f3}
+button.danger:hover{background:#ffe6eb}
+button.mini{min-height:38px;padding-inline:12px;font-size:14px}
+.actionBar button,button.wide,form>button.blue,.recordTabs button,.admin aside button{min-height:44px}
+form>button.blue,button.wide{min-height:50px;font-size:16px;font-weight:700}
+button:disabled{cursor:default}
+button[aria-busy=true]{cursor:progress}
+button.blue[aria-busy=true]::after,.loading::before{
+ content:"";display:block;width:16px;height:16px;border:2px solid currentColor;
+ border-right-color:transparent;flex-shrink:0;border-radius:50%;animation:turn .7s linear infinite
+}
+.loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:28vh;color:var(--secondary)}
+.backLink{margin:0 0 8px;padding-left:0!important}
+label{font-weight:650;font-size:15px;margin-top:18px}
+label>input:not([type=checkbox]),label>select,label>textarea{display:block;margin-top:7px}
+input:not([type=checkbox],[type=file]),select,textarea{
+ min-height:48px;border-color:#ced8e6;border-radius:12px;padding:11px 13px;
+ font-size:16px;font-weight:450;letter-spacing:-.02em;color:var(--foreground);
+ transition:border-color .16s,box-shadow .16s;background-color:white
+}
+select{padding-right:36px}
+textarea{resize:vertical;line-height:1.6}
+input::placeholder,textarea::placeholder{color:#718096;opacity:1}
+input:not([type=checkbox]):focus,select:focus,textarea:focus{
+ outline:0;border-color:var(--brand);box-shadow:0 0 0 3px #2566ed20
+}
+input[type=checkbox]:checked{background-color:var(--brand);border-color:var(--brand)}
+button:focus-visible,a:focus-visible,input[type=checkbox]:focus-visible,summary:focus-visible{
+ outline:3px solid #1466df;outline-offset:2px
+}
+.notice{border-radius:13px;background:#eff5ff;color:#3f5777;padding:14px 16px}
+.error:not(:empty){background:#fff1f3;color:var(--danger);padding:12px;border-radius:10px}
+.bookingPage .roomChoice{margin-top:14px}
+.roomChoice label,.pick label,.task>label{cursor:pointer}
+.roomChoice label:has(:checked),.pick label:has(:checked){
+ background:var(--sky);color:var(--brand-ink);border-color:var(--brand)
+}
+.pick label{min-height:42px;margin:3px 0;padding:8px 13px;font-size:14px}
+.timeHeading{margin:21px 0 3px}
+.timeHeading+p{font-size:14px}
+#slots h4{color:#465b75;font-size:14px;margin:18px 0 8px}
+.slotgrid button{min-height:49px;background:white;color:#253a58;font-size:15px}
+.slotgrid button:disabled{color:#73839a;background:#f2f5f9}
+.slotgrid [aria-pressed=true]{color:white;background:var(--brand);border-color:var(--brand)}
+#selection{border:none;box-shadow:none;background:var(--sky);padding:14px;margin:18px 0;font-size:15px;position:static}
+#selection:has(br){position:sticky;bottom:12px;box-shadow:0 4px 16px #18447914}
+#selection:has(br)~.notice{margin-top:14px}
+.slotgrid button{scroll-margin-bottom:90px}
+.task{border-color:#e6ebf3}
+.task>label{min-height:52px;margin:0;font-weight:550;gap:8px;line-height:1.45}
+.task:has(input:checked)>label{color:var(--brand-ink)}
+.areaHeading{font-size:16px;padding:11px 13px;margin:24px 0 6px;background:var(--sky);color:var(--brand-ink)}
+label:has(#confirmed),label:has(#hallChecked),label:has(#pass){
+ display:flex;gap:6px;align-items:center;padding:14px 12px;background:#f1f5fa;border-radius:12px
+}
+.picker{margin:10px 0;border:1px dashed #94b9ed;min-height:50px}
+.photoActions button{flex-shrink:0}
+.inventoryRow{min-height:68px}
+.inventoryRow>.grow{overflow-wrap:anywhere}
+.inventoryRow .qty{white-space:nowrap}
+#stockTabs .wkRooms button[aria-pressed=true]{color:var(--brand-ink)}
+/* Dialog title remains reachable even on long inspection forms. */
+html:has(dialog[open]){overflow:hidden}
+dialog{--pad:24px;max-height:90dvh;border-radius:24px;padding:var(--pad);overscroll-behavior:contain;
+ box-shadow:0 22px 90px #081e4833;background:white;color:var(--foreground);scroll-padding-block:75px 24px}
+dialog::backdrop{background:#091b39a1;backdrop-filter:blur(4px)}
+#pop{padding-top:0;width:min(540px,94vw)}
+#pop:has(.recordView){width:min(740px,94vw)}
+.dialogHead{
+ position:sticky;top:0;background:#fff;z-index:3;flex-wrap:nowrap;min-height:72px;
+ border-bottom:1px solid var(--edge);margin-bottom:12px;gap:12px
+}
+.dialogHead h2{font-size:20px}
+dialog .dialogHead button.dismiss{flex:none;width:42px;height:42px;padding:0;border:0;
+ background:#f1f4f8;border-radius:50%;color:#344563;box-shadow:none}
+#pop>.dialogHead+.line{padding-top:4px}
+#pop form>.blue{margin-top:18px}
+#pop .wide+.wide{margin-top:10px}
+.confirmBox p{margin:12px 0 19px;color:var(--secondary)}
+.confirmBox form{gap:10px}
+.confirmBox form button{min-height:46px}
+.fullProof>.row{flex-wrap:nowrap}
+#msg{font-size:14px;line-height:1.5;border-radius:14px;background:#142339;
+ padding:14px 18px;box-shadow:0 5px 20px #0c244729;text-align:center;bottom:calc(82px + env(safe-area-inset-bottom))}
+.admin{gap:18px;align-items:start}
+.adminPicker{display:none}
+.admin aside{position:sticky;top:18px;background:white;padding:10px;border-radius:18px}
+.admin aside button{color:var(--secondary);font-size:15px;margin-bottom:3px}
+.admin aside button.soft{color:var(--brand-ink);background:var(--sky)}
+.admin section>h3{margin-top:24px}
+.adminActions{margin:18px 0;gap:9px}
+.admin .tiles{gap:12px}
+.admin .tiles button{min-height:98px;border-radius:16px;align-items:flex-start;padding:14px 16px;gap:3px}
+.admin .tiles b{font-size:26px;line-height:1.3}
+.admin .tiles button.alert{background:#fff0ed;color:#ae3030}
+.admin .stats{font-size:14px}
+.stats tr:first-child{color:var(--secondary);background:#f6f8fb}
+.stats tr:nth-child(2){color:var(--brand-ink)}
+.stats tr th:first-child{position:sticky;left:0;background:white;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.stats tr:nth-child(-n+2) th:first-child{background:inherit}
+.admin .recordTabs button.mini{min-height:38px;padding:7px 12px}
+.recordCard.pending{--paper:#f5f8ff;--ink:#2957a0;--chip:#e3ecff}
+.recordCard.late{--paper:#fff5f3;--ink:#ad2736;--chip:#ffe1dc}
+.recordCard{box-shadow:none}
+.recordTitle{font-size:16px}
+.eventReport{padding-bottom:20px}
+.eventReport .muted{margin:6px 0}
+@media(hover:hover){
+ button.blue:hover,button.blue.bookRoom:hover{background:#1856ce}
+ .slotgrid button:not(:disabled):not([aria-pressed=true]):hover{background:var(--sky);border-color:#92b8ff}
+ .admin aside button:hover,.dialogHead button.dismiss:hover{background:#e6efff}
+ .roomCard:hover .roomArt img{transform:translateY(-2px) rotate(-3deg)}
+}
+@media(max-width:880px){
+ .admin aside{display:none}
+ .adminPicker{display:block}
+ .admin{gap:12px;margin-top:12px}
+}
+@media(max-width:730px){
+ main,#head{width:calc(100% - 32px)}
+ main{padding-block:16px calc(84px + env(safe-area-inset-bottom))}
+ #head nav{gap:0;box-shadow:0 -4px 18px #14233904}
+ #head nav button{height:66px;gap:4px;font-size:12px}
+ #head nav .mobile{height:22px}
+ #head nav .on .mobile{color:var(--brand)}
+ #head nav .on::before{content:"";position:absolute;top:0;width:29px;height:3px;border-radius:0 0 4px 4px;background:var(--brand)}
+ #head .tools button{min-height:44px}
+ #head .tools .accountBtn{width:40px}
+ .pageIntro{margin:0 2px 12px}
+ .pageIntro p{font-size:13px}
+ .pageIntro img{width:54px;height:54px}
+ main>section,.narrow section,.admin>section,.studioHome .split section{padding:16px;margin-top:14px;border-radius:18px}
+ .pageIntro+section{margin-top:0}
+ .line{gap:9px}
+ .actionBar{gap:8px}
+ .actionBar:has(button+button),.doorPage .actionBar{width:100%;margin-top:3px}
+ .actionBar:has(button+button) button,.doorPage .actionBar button{flex:1 1 auto}
+ .actionBar:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+ .actionBar button{padding-inline:10px}
+ .admin .line .grow,.narrow .line .grow{min-width:44%}
+ .adminActions button{flex:1 1 auto}
+ .admin .tiles{gap:9px}
+ .admin .tiles button{padding:12px 14px;min-height:82px}
+ .admin .tiles b{font-size:23px}
+ .admin .logFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin .logFields input,.admin .logFields select{padding-inline:8px;font-size:14px}
+ .admin .logFields select{padding-right:28px}
+ .recordCard{align-items:flex-start;flex-direction:column;gap:10px;padding:14px}
+ .recordCard .recordMeta{flex-flow:row wrap;align-items:center;gap:8px}
+ .recordMain,.recordMeta{font-size:13px}
+ .recordTabs{gap:6px}
+ .recordTabs button{white-space:normal}
+ #selection:has(br){bottom:calc(74px + env(safe-area-inset-bottom))}
+ dialog{--pad:18px}
+ #pop,#pop:has(.recordView){
+  width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;
+  max-height:92dvh;padding-bottom:calc(22px + env(safe-area-inset-bottom))
+ }
+ .dialogHead{min-height:64px}
+ .dialogHead h2{font-size:19px}
+ .confirmBox{padding:20px;border-radius:20px}
+ .eventReport{padding-left:14px}
+ .eventReport time{display:block;margin:4px 0}
+}
+@media(max-width:374px){
+ #head .brand{font-size:19px}
+ #head .tools button{padding:5px;font-size:12px}
+ #head .tools .accountBtn{width:34px}
+ .admin .logFields{grid-template-columns:1fr}
+ .actionBar button{font-size:13px}
+ .admin .tiles button{font-size:13px}
+ .line .grow{min-width:100px}
+}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+@keyframes showDialog{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes showSheet{from{transform:translateY(50px);opacity:.35}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:showDialog .18s var(--ease)}
+ dialog[open]::backdrop,.upload img:not([hidden]){animation:appear .18s ease-out}
+ #msg:not(:empty){animation:appear .16s var(--ease)}
+ .roomArt img,nav .mobile{transition:transform .2s var(--ease)}
+ nav .on .mobile{transform:translateY(-1px)}
+ @media(max-width:730px){#pop[open]{animation:showSheet .22s var(--ease)}}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ button:active,.roomCard:hover .roomArt img{transform:none!important}
+}
+
+#pop.destructive form>button.blue{background:#bd3044}
+#pop.destructive form>button.blue:hover{background:#a92638}
+input[type=checkbox]{padding:0}
+#head .tools .accountBtn{position:relative}
+@media(max-width:730px){
+ .doorPage .actionBar{display:grid;grid-template-columns:1fr}
+ .doorPage .actionBar .blue{order:-1}
+}
