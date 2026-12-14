@@ -225,6 +225,7 @@ begin
  if cardinality(people)>100 or length(people::text)>2000 then raise exception '참여자 명단을 확인하세요.';end if;
  if op='book' then
   rs:=hstory.ints(payload->'r');gs:=hstory.ints(payload->'g');
+  if coalesce(cardinality(rs),0)=0 then raise exception '예약할 연습실을 선택하세요.';end if;
   if cardinality(rs)>0 and (cardinality(people)<>1 or length(people[1])>60 or people[1] !~ '[^[:space:]]' or people[1] ~ '[,，、;；]') then
    raise exception '실제 이용자 중 한 명의 이름만 입력하세요.';
   end if;
