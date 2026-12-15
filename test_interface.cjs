@@ -102,3 +102,10 @@ assert(styles.includes('filter:url(#brandBlue)'))
 const matrix=index.match(/id="brandBlue"[^>]*>\s*<feColorMatrix type="matrix" values="([^"]+)"/)[1].trim().split(/\s+/).map(Number)
 const alpha=(r,g,b)=>matrix[15]*r+matrix[16]*g+matrix[17]*b+matrix[18]+matrix[19]
 assert(alpha(1,1,1)<=0 && alpha(.98,.98,.98)<=0 && alpha(0,.416,.757)>=1)
+const fontPath='fonts/PretendardVariable.woff2'
+assert(index.includes('rel="preload" href="'+fontPath+'" as="font" type="font/woff2" crossorigin'))
+assert(styles.includes('url("./'+fontPath+'")') && styles.includes('font-display:swap'))
+assert(styles.includes('font-family:"Pretendard Variable",Pretendard,'))
+assert.equal(fs.readFileSync('dist/'+fontPath).toString('ascii',0,4),'wOF2')
+assert(fs.readFileSync('dist/fonts/LICENSE.txt','utf8').includes('SIL Open Font License'))
+console.log('PASS local variable font, preload, fallback and license')

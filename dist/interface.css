@@ -1,3 +1,11 @@
+/* Pretendard v1.3.9 · SIL OFL 1.1 · fonts/LICENSE.txt */
+@font-face {
+ font-family:"Pretendard Variable";
+ src:url("./fonts/PretendardVariable.woff2") format("woff2");
+ font-weight:45 920;
+ font-style:normal;
+ font-display:swap;
+}
 /* Shared controls and typography across booking, checklists and management */
 :root {
  --brand:#2566ed;
@@ -14,10 +22,11 @@
 html{scroll-padding-block:18px 96px}
 body {
  background:var(--canvas);color:var(--foreground);
- font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+ font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
  font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums;
  letter-spacing:-.025em;-webkit-text-size-adjust:100%;
 }
+button,input,select,textarea,optgroup,option{font-family:inherit;font-variant-numeric:inherit}
 h1,h2,h3,.brand{line-height:1.35;font-weight:750;letter-spacing:-.04em}
 h1{font-size:clamp(23px,3vw,29px)}
 h2{font-size:clamp(18px,2.4vw,21px)}
