@@ -90,7 +90,7 @@ async function artRequest(change={}){
 function artImage(key,value=menuArt[key]){
  if(value==='')return ''
  const asset=Object.hasOwn(presets,value)?value:artSlots[key][1]
- const src=(Object.hasOwn(artGroups['기존 마스코트'],asset)?'':'presets/')+asset+'.webp'+(['wait','bell','shield','lights'].includes(asset)?'?v=26':asset==='cleaning'?'?v=23':'')
+ const src=(Object.hasOwn(artGroups['기존 마스코트'],asset)?'':'presets/')+asset+'.webp'+(['wait','bell','shield','lights'].includes(asset)?'?v=27':asset==='cleaning'?'?v=23':'')
  return '<img class="menuArt" width="96" height="96" src="'+esc(src)+'" alt="">'
 }
 function pageIntro(title,subtitle,key){
