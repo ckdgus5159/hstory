@@ -109,3 +109,11 @@ assert(styles.includes('font-family:"Pretendard Variable",Pretendard,'))
 assert.equal(fs.readFileSync('dist/'+fontPath).toString('ascii',0,4),'wOF2')
 assert(fs.readFileSync('dist/fonts/LICENSE.txt','utf8').includes('SIL Open Font License'))
 console.log('PASS local variable font, preload, fallback and license')
+const planView=instance()
+for(const kind of ['book','direct','block']){
+ const intro=planView("mode='"+kind+"';booking()").split('<section')[0]
+ assert.equal(intro.includes('cleaning.webp'),kind==='block')
+ assert.equal(intro.includes('장비 고장이나 시설 점검'),kind==='block')
+ assert.equal(intro.includes('오전 9시부터'),kind!=='block')
+}
+assert(fs.existsSync('dist/cleaning.webp'))

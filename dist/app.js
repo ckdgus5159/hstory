@@ -159,7 +159,7 @@ function plan(m){mode=m;range=[];day=0;navigate(1)}
 function booking(){
  const block=mode==='block',direct=mode==='direct'
  range=[]
- return '<div class="narrow bookingPage">'+pageIntro(({block:'예약 차단',direct:'관리자 직접 예약',book:'예약 신청'})[mode],'오전 9시부터 다음 날 새벽 2시까지','guitar')+box('공간과 날짜',form(
+ return '<div class="narrow bookingPage">'+pageIntro(({block:'예약 차단',direct:'관리자 직접 예약',book:'예약 신청'})[mode],block?'장비 고장이나 시설 점검 등으로 예약을 받을 수 없는 공간과 시간을 지정하세요.':'오전 9시부터 다음 날 새벽 2시까지',block?'cleaning':'guitar')+box('공간과 날짜',form(
  '<div class=roomChoice onchange="resetRange()">'+reservable.map((r,i)=>'<label><input type=checkbox name=roomId value="'+i+'" '+(weekRoom===i?'checked':'')+'>'+r+'</label>').join('')+'</div>'+
  '<label>이용일<select id=dt onchange="day=+this.value;resetRange()">'+options(Array.from({length:15},(_,i)=>date(i)),day)+'</select></label>'+
  '<div class="row timeHeading"><h3>이용 시간</h3>'+btn('다시 선택','resetRange()','link mini')+'</div><p class=muted>첫 칸과 마지막 칸을 선택하세요. 한 칸은 30분입니다.'+(block?'':' 최대 8칸(4시간)')+'</p><div id=slots></div>'+
