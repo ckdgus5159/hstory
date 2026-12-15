@@ -335,6 +335,6 @@ img[src="guitar.webp"]{--outline:url("guitar-outline.svg")}
 }
 .pageIntro img[src="cleaning.webp"]{
  background:transparent;-webkit-mask:none;mask:none;
- width:clamp(64px,12vw,82px);height:auto;
+ width:clamp(86px,22vw,120px);height:auto;
 }
 .bookingPage .pageIntro p{text-wrap:pretty}
