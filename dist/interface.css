@@ -333,8 +333,25 @@ img[src="guitar.webp"]{--outline:url("guitar-outline.svg")}
  #stockTabs .inventoryRow{padding:7px;gap:4px;font-size:13px}
  #stockTabs .qty{font-size:12px}
 }
-.pageIntro img[src="cleaning.webp"]{
+.pageIntro img.menuArt{
  background:transparent;-webkit-mask:none;mask:none;
  width:clamp(86px,22vw,120px);height:auto;
 }
 .bookingPage .pageIntro p{text-wrap:pretty}
+.pageIntro img.menuArt{height:clamp(86px,22vw,120px);object-fit:contain}
+section>.menuArt{display:block;margin:12px auto;width:136px;height:136px;object-fit:contain}
+.artList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.artRow,.artTile,.artPreview{display:flex;align-items:center;gap:10px}
+.artRow{padding:10px;border:1px solid var(--edge);border-radius:16px;font-size:15px}
+.artRow .grow{flex:1}
+.artRow .muted{font-size:13px}
+.artTile,.artPreview{justify-content:center;background:var(--canvas);border-radius:12px;color:var(--secondary);text-align:center}
+.artTile{flex:none;width:60px;height:60px;font-size:13px}
+.artTile img,.artPreview img{object-fit:contain;width:94%;height:94%}
+.artPreview{height:150px;margin:12px 0;padding:6px}
+.artUpload[hidden]{display:none}
+.artUpload input{width:100%;max-width:100%;padding:8px}
+img.menuArt[src="drums.webp"][alt]{
+ -webkit-mask:url("drums-outline.svg") center / contain no-repeat;
+ mask:url("drums-outline.svg") center / contain no-repeat;
+}

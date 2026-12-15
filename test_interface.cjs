@@ -29,7 +29,7 @@ function validate(html){
 const run=instance()
 for(let i=0;i<=6;i++)validate(run('page='+i+';render();app.innerHTML'))
 assert.match(run("document.getElementById('head').innerHTML"),/hstory\.webp/);assert(fs.existsSync("dist/hstory.webp"))
-for(let i=0;i<8;i++){
+for(let i=0;i<9;i++){
  const html=run('admin='+i+';manage()')
  validate(html)
  assert.match(html,/class="adminPicker"/)
@@ -55,7 +55,7 @@ for(const dir of ['enter','exit']){
 }
 const index=fs.readFileSync('dist/index.html','utf8')
 for(const [,asset] of index.matchAll(/(?:src|href)="([^"?]+)/g))assert(fs.existsSync('dist/'+asset),asset)
-console.log('PASS seven pages, eight manager views, modal switching, both QR checklists and asset links')
+console.log('PASS seven pages, nine manager views, modal switching, both QR checklists and asset links')
 
 const audit=instance()
 audit(`
@@ -117,3 +117,19 @@ for(const kind of ['book','direct','block']){
  assert.equal(intro.includes('오전 9시부터'),kind!=='block')
 }
 assert(fs.existsSync('dist/cleaning.webp'))
+const art=instance()
+validate(art('artReady=true;admin=8;manage()'))
+assert.equal(art('Object.keys(artSlots).length'),9)
+for(const asset of art('Object.values(artSlots).map(x=>x[1])'))assert(fs.existsSync('dist/'+asset+'.webp'))
+assert.match(art('guide()'),/guide.webp/)
+assert.match(art('qr()'),/scan.webp/)
+assert.doesNotMatch(art("menuArt.book='';mode='book';booking()"),/calendar.webp/)
+assert.match(art("mode='direct';booking()"),/calendar.webp/)
+assert.match(art("menuArt.book='YWJj';mode='book';booking()"),/data:image\/webp;base64,YWJj/)
+for(const dir of ['enter','exit']){
+ const guest=instance('#'+dir+'='+'1'.repeat(48))
+ assert(guest('renderDoor();app.innerHTML').includes(dir==='enter'?'arrival.webp':'departure.webp'))
+ assert.match(guest("completed='test';renderDoor();app.innerHTML"),/thanks.webp/)
+ assert.doesNotMatch(guest("menuArt.done='';renderDoor();app.innerHTML"),/thanks.webp/)
+}
+console.log('PASS menu images, hidden slots, overrides and QR completion')

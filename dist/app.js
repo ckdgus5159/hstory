@@ -26,8 +26,87 @@ function feedback(target,message){
  target.scrollIntoView?.({block:'nearest'})
 }
 function actionBar(content){return '<div class="actionBar">'+content+'</div>'}
-function pageIntro(title,subtitle,asset){
- return '<div class="pageIntro"><div><h1>'+title+'</h1><p>'+subtitle+'</p></div><img width="62" height="62" src="'+asset+'.webp" alt=""></div>'
+const artSlots={
+ book:['예약 신청','calendar'], direct:['관리자 직접 예약','calendar'], block:['예약 차단','cleaning'],
+ history:['예약 현황','drums'],guide:['이용 매뉴얼','guide'],scan:['입·퇴실 · QR 안내','scan'],
+ enter:['입실 체크리스트','arrival'],exit:['퇴실 체크리스트','departure'],done:['입·퇴실 제출 완료','thanks']
+}
+// Missing key = built-in art, empty string = explicitly hidden.
+let menuArt={},artReady=false
+async function artRequest(change={}){
+ const res=await fetch(endpoint.replace(/hs_api$/,'hs_menu_images'),{method:'POST',
+  headers:{apikey:publishable,'Content-Type':'application/json'},body:JSON.stringify(change),signal:AbortSignal.timeout(change.p_slot?20000:5000)})
+ const result=await res.json()
+ if(!res.ok)throw Error(result.message||'메뉴 이미지를 불러오지 못했습니다.')
+ menuArt=result||{}
+ artReady=true
+}
+function artImage(key,value=menuArt[key]){
+ if(value==='')return ''
+ const asset=artSlots[key][1]
+ const src=value?'data:image/webp;base64,'+value:asset+'.webp'+(asset==='cleaning'?'?v=23':'')
+ return '<img class="menuArt" width="96" height="96" src="'+esc(src)+'" alt="">'
+}
+function pageIntro(title,subtitle,key){
+ return '<div class="pageIntro"><div><h1>'+title+'</h1><p>'+subtitle+'</p></div>'+artImage(key)+'</div>'
+}
+function artPanel(){
+ if(!artReady)return '<p class="notice">이미지를 불러오지 못했습니다. 새로고침해 주세요.</p>'
+ return '<p class="muted">메뉴에 표시할 그림을 선택하세요. 저장하면 모든 사용자에게 적용됩니다.</p><div class="artList">'+
+ Object.entries(artSlots).map(([key,[title]])=>{
+  const value=menuArt[key]
+  return '<div class="artRow"><div class="artTile">'+(artImage(key)||'없음')+'</div><div class="grow"><b>'+title+'</b><div class="muted">'+(value===''?'이미지 없음':value?'직접 등록':'기본 이미지')+'</div></div>'+
+   btn('변경',"editArt('"+key+"')",'mini white')+'</div>'
+ }).join('')+'</div>'
+}
+function editArt(key){
+ const current=menuArt[key],kind=current===''?'hide':current?'custom':'default'
+ modal(artSlots[key][0]+' 이미지',form(
+  '<div class="artPreview"></div><label>표시 방식<select name="kind" onchange="previewArt(this.form)">'+
+  [['default','기본 이미지'],['custom','직접 등록'],['hide','이미지 없음']].map(([v,t])=>'<option value="'+v+'" '+(kind===v?'selected':'')+'>'+t+'</option>').join('')+
+  '</select></label><div class="artUpload"><label>이미지 선택<input type="file" name="picture" accept="image/png,image/jpeg,image/webp" onchange="previewArt(this.form)"></label><small>PNG, JPG, WebP · 최대 5MB · 정사각형 권장</small></div>'+
+  '<p class="muted">기본 이미지 또는 이미지 없음으로 저장하면 직접 등록한 그림이 삭제됩니다.</p>',
+  'saveArt(this)','저장'))
+ const f=pop.querySelector('form')
+ f.dataset.key=key
+ previewArt(f)
+}
+async function previewArt(f){
+ const key=f.dataset.key,kind=f.elements.kind.value,file=f.elements.picture.files[0]
+ const preview=f.querySelector('.artPreview'),save=f.querySelector('button[type=submit]')
+ const revision=f.revision=(f.revision||0)+1
+ f.querySelector('.artUpload').hidden=kind!=='custom'
+ f.querySelector('.error').textContent=''
+ save.disabled=true
+ f.pictureData=null
+ if(kind==='hide'){preview.textContent='이미지 없이 표시됩니다.';f.pictureData='';save.disabled=false;return}
+ if(kind==='default'){preview.innerHTML=artImage(key,null);save.disabled=false;return}
+ if(!file){
+  if(!menuArt[key]){preview.textContent='등록할 이미지를 선택하세요.';return}
+  f.pictureData=menuArt[key]
+ }else{
+  preview.textContent='이미지 준비 중…'
+  try{
+   if(file.size>5242880||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
+   const img=await createImageBitmap(file)
+   const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(img.width,img.height))
+   c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s))
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
+   if(revision!==f.revision)return
+   const url=c.toDataURL('image/webp',.88)
+   if(!url.startsWith('data:image/webp;base64,')||url.length>140000)throw Error()
+   f.pictureData=url.split(',')[1]
+  }catch{
+   if(revision===f.revision)preview.textContent='이미지를 처리하지 못했습니다. 5MB 이하의 PNG, JPG, WebP 파일을 선택하세요.'
+   return
+  }
+ }
+ preview.innerHTML=artImage(key,f.pictureData)
+ save.disabled=false
+}
+function saveArt(f){
+ if(!user.manager||f.querySelector('button[type=submit]').disabled)return
+ act(()=>artRequest({p_slot:f.dataset.key,p_image:f.pictureData,p_ticket:sessionStorage.hs||''}),'메뉴 이미지를 저장했습니다.')
 }
 let weekRoom=1,weekOffset=0
 function weekRows(d){
@@ -133,7 +212,7 @@ function guideEquipment(i){
  if(i===2)return '공용 이동 공간 · 입실과 퇴실 때 함께 점검'
  return (user.inventory||[]).filter(x=>x.room===i).map(x=>esc(x.name)+' '+x.qty+'개'+(x.spec?' ('+esc(x.spec)+')':'')).concat('에어컨').join(' · ')
 }
-function guide(){return pageIntro('이용 매뉴얼','공간별 장비와 퇴실 점검 항목을 확인하세요.','guitar')+rooms.map((t,i)=>box(t,line(guideEquipment(i),'','',ico(i))+manuals.filter(m=>m.i==i).map(m=>line(esc(m.t),esc(m.b))).join('')+'<details style="margin-top:14px"><summary>퇴실 체크리스트</summary>'+tasks.filter((t,k)=>includeTask(i,k,true,t)).join(' · ')+'</details>')).join('')}
+function guide(){return pageIntro('이용 매뉴얼','공간별 장비와 퇴실 점검 항목을 확인하세요.','guide')+rooms.map((t,i)=>box(t,line(guideEquipment(i),'','',ico(i))+manuals.filter(m=>m.i==i).map(m=>line(esc(m.t),esc(m.b))).join('')+'<details style="margin-top:14px"><summary>퇴실 체크리스트</summary>'+tasks.filter((t,k)=>includeTask(i,k,true,t)).join(' · ')+'</details>')).join('')}
 let range=[],mode='book'
 const expired=x=>x.s<2&&hours(x.ends)<=now
 const late=x=>x.s===2&&hours(x.ends)<=now
@@ -159,7 +238,7 @@ function plan(m){mode=m;range=[];day=0;navigate(1)}
 function booking(){
  const block=mode==='block',direct=mode==='direct'
  range=[]
- return '<div class="narrow bookingPage">'+pageIntro(({block:'예약 차단',direct:'관리자 직접 예약',book:'예약 신청'})[mode],block?'장비 고장이나 시설 점검 등으로 예약을 받을 수 없는 공간과 시간을 지정하세요.':'오전 9시부터 다음 날 새벽 2시까지',block?'cleaning':'guitar')+box('공간과 날짜',form(
+ return '<div class="narrow bookingPage">'+pageIntro(({block:'예약 차단',direct:'관리자 직접 예약',book:'예약 신청'})[mode],block?'장비 고장이나 시설 점검 등으로 예약을 받을 수 없는 공간과 시간을 지정하세요.':'오전 9시부터 다음 날 새벽 2시까지',mode)+box('공간과 날짜',form(
  '<div class=roomChoice onchange="resetRange()">'+reservable.map((r,i)=>'<label><input type=checkbox name=roomId value="'+i+'" '+(weekRoom===i?'checked':'')+'>'+r+'</label>').join('')+'</div>'+
  '<label>이용일<select id=dt onchange="day=+this.value;resetRange()">'+options(Array.from({length:15},(_,i)=>date(i)),day)+'</select></label>'+
  '<div class="row timeHeading"><h3>이용 시간</h3>'+btn('다시 선택','resetRange()','link mini')+'</div><p class=muted>첫 칸과 마지막 칸을 선택하세요. 한 칸은 30분입니다.'+(block?'':' 최대 8칸(4시간)')+'</p><div id=slots></div>'+
@@ -244,7 +323,10 @@ function hours(t){return (Date.parse(t+'Z')-today)/3600000}
 function suggested(){return day?9:Math.min(25.5,Math.max(9,Math.floor(now*2+1)/2))}
 async function refresh(){
  if(door && completed){renderDoor();return}
- const result=door ? await api('door_list',{direction:door[1],code:door[2]}) : await api('list')
+ const [result]=await Promise.all([
+  door ? api('door_list',{direction:door[1],code:door[2]}) : api('list'),
+  (!artReady||page===5&&admin===8)?artRequest().catch(()=>{artReady=false}):null
+ ])
  user=result
  today=Date.parse(user.today+'T00:00:00Z')
  now=hours(user.now)
@@ -346,7 +428,7 @@ async function change(i,s){
  act(()=>api(({1:'approve',4:'reject',5:'cancel'})[s],{id:data[i].id}),'처리했습니다.')
 }
 function historyPage(){
- return '<div class="narrow historyPage">'+pageIntro('예약 현황','공간별 일정과 승인 상태를 확인하세요.','drums')+box('현재 이용 중',rows(x=>x.s===2),btn('입·퇴실','go(4)','link'))+box('신청 및 예약',rows(x=>x.s<2&&!expired(x)))+box('지난 기록',rows(x=>x.s>2||expired(x)&&!x.blocked))+'</div>'
+ return '<div class="narrow historyPage">'+pageIntro('예약 현황','공간별 일정과 승인 상태를 확인하세요.','history')+box('현재 이용 중',rows(x=>x.s===2),btn('입·퇴실','go(4)','link'))+box('신청 및 예약',rows(x=>x.s<2&&!expired(x)))+box('지난 기록',rows(x=>x.s>2||expired(x)&&!x.blocked))+'</div>'
 }
 function login(){
  modal('H.story 로그인',form('<label>아이디<input name=login required autocomplete=username></label><label>비밀번호<input name=password required type=password autocomplete=current-password></label>','signIn(this)','로그인'))
@@ -367,7 +449,7 @@ function savePeople(i,f){
 function renderDoor(){
  $('head').innerHTML='<div class="brand">'+brandLabel+'</div><a href="/">홈으로</a>'
  if(completed){
-  app.innerHTML='<div class="narrow">'+box(doorLabel+' 완료',line(completed,doorLabel+' 체크리스트를 제출했습니다.',pill('저장 완료','green'))+
+  app.innerHTML='<div class="narrow">'+box(doorLabel+' 완료',artImage('done')+line(completed,doorLabel+' 체크리스트를 제출했습니다.',pill('저장 완료','green'))+
    btn('다른 예약 선택','location.reload()','wide soft'))+'</div>'
   return
  }
@@ -375,7 +457,7 @@ function renderDoor(){
  const cards=data.map(x=>line(name(x),date(x.d)+' · '+time(x),
   actionBar((x.s===2?reportButton(x):'')+btn(doorLabel+' 체크리스트','check('+x.t+')','blue')))).join('')
  const empty='<p class="notice">지금 '+doorLabel+'할 수 있는 예약이 없습니다.</p>'
- app.innerHTML='<div class="narrow doorPage">'+pageIntro(doorLabel+' 체크리스트',hint,door[1]==='enter'?'drums':'vocal')+
+ app.innerHTML='<div class="narrow doorPage">'+pageIntro(doorLabel+' 체크리스트',hint,door[1])+
   box('예약 선택',cards||empty,btn('새로고침','boot()','link'))+'</div>'
 }
 
@@ -430,7 +512,7 @@ function doorPanel(){
 
 function qr(){
  const available=x=>!x.blocked&&(x.mine||user.manager)&&(x.s===2||x.s===1&&x.d===0&&hours(x.ends)>now)
- return '<div class=narrow>'+pageIntro('입·퇴실','예약 시작 10분 전부터 입실할 수 있어요.','vocal')+'<p class=notice>'+(user.manager?'관리자는 아래에서 직접 입·퇴실을 처리할 수 있습니다.':'현장에 부착된 입실 또는 퇴실 QR을 스캔하세요. 사용 중 발견한 문제는 퇴실 QR에서 신고할 수 있어요.')+'</p>'+box('오늘의 연습',rows(x=>available(x)&&x.r.length,'qr'))+btn('매뉴얼 보기','go(3)','wide white')+'</div>'
+ return '<div class=narrow>'+pageIntro('입·퇴실','예약 시작 10분 전부터 입실할 수 있어요.','scan')+'<p class=notice>'+(user.manager?'관리자는 아래에서 직접 입·퇴실을 처리할 수 있습니다.':'현장에 부착된 입실 또는 퇴실 QR을 스캔하세요. 사용 중 발견한 문제는 퇴실 QR에서 신고할 수 있어요.')+'</p>'+box('오늘의 연습',rows(x=>available(x)&&x.r.length,'qr'))+btn('매뉴얼 보기','go(3)','wide white')+'</div>'
 }
 function photoField(out){
  return `<div class="upload" ${out?'':'hidden'}>
@@ -575,8 +657,8 @@ function finishCheck(i,f){
 }
 function manage(){
  if(!user.manager)return home()
- const sections=['예약 승인','입·퇴실 기록','악기·장비 관리','매뉴얼 편집','퇴실 항목','계정 관리','입실·퇴실 QR','운영 현황']
- const order=[7,0,1,2,3,4,5,6]
+ const sections=['예약 승인','입·퇴실 기록','악기·장비 관리','매뉴얼 편집','퇴실 항목','계정 관리','입실·퇴실 QR','운영 현황','메뉴 이미지 관리']
+ const order=[7,0,1,2,3,4,5,6,8]
  const picker='<select aria-label="관리 메뉴" class="adminPicker" onchange="admin=+this.value;go(5)">'+order.map(i=>'<option value="'+i+'" '+(i===admin?'selected':'')+'>'+sections[i]+'</option>').join('')+'</select>'
  const menu=order.map(i=>btn(sections[i],'admin='+i+';go(5)',i===admin?'soft':'')).join('')
  const sectionsHtml=[
@@ -586,7 +668,7 @@ function manage(){
  manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
  tasks.map((t,i)=>line(t,i===0?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
  accounts(),
- admin===6?doorPanel():'',admin===7?dashboard():''
+ admin===6?doorPanel():'',admin===7?dashboard():'',admin===8?artPanel():''
  ]
  return '<div class="row adminTop"><h1>관리자</h1>'+btn(icon('qr',18)+'입실·퇴실 QR','admin=6;go(5)','soft')+'</div><div class=admin>'+picker+'<aside>'+menu+'</aside>'+box(sections[admin],sectionsHtml[admin])+'</div>'
 }
