@@ -40,6 +40,7 @@ const artGroups={
  },
  "시설 관리": {
   "inspect": "점검",
+  "lights": "조명 단속",
   "repair": "장비 수리",
   "alert": "이상 신고",
   "barrier": "이용 제한"
@@ -89,7 +90,7 @@ async function artRequest(change={}){
 function artImage(key,value=menuArt[key]){
  if(value==='')return ''
  const asset=Object.hasOwn(presets,value)?value:artSlots[key][1]
- const src=(Object.hasOwn(artGroups['기존 마스코트'],asset)?'':'presets/')+asset+'.webp'+(asset==='cleaning'?'?v=23':'')
+ const src=(Object.hasOwn(artGroups['기존 마스코트'],asset)?'':'presets/')+asset+'.webp'+(['wait','bell','shield'].includes(asset)?'?v=25':asset==='cleaning'?'?v=23':'')
  return '<img class="menuArt" width="96" height="96" src="'+esc(src)+'" alt="">'
 }
 function pageIntro(title,subtitle,key){

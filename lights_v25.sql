@@ -1,0 +1,2 @@
+alter table hstory.menu_images drop constraint menu_images_preset_only, add constraint menu_images_preset_only
+ check (image in ('','wait','approve','cancel','reschedule','inspect','lights','repair','alert','barrier','announce','bell','help','note','key','shield','stats','admin','camera','handoff','tidy','cheer','calendar','guide','scan','arrival','departure','thanks','cleaning','guitar','drums','vocal'));
