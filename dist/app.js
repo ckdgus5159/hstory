@@ -31,6 +31,51 @@ const artSlots={
  history:['예약 현황','drums'],guide:['이용 매뉴얼','guide'],scan:['입·퇴실 · QR 안내','scan'],
  enter:['입실 체크리스트','arrival'],exit:['퇴실 체크리스트','departure'],done:['입·퇴실 제출 완료','thanks']
 }
+const artGroups={
+ "예약 관리": {
+  "wait": "기다림",
+  "approve": "승인",
+  "cancel": "취소",
+  "reschedule": "일정 변경"
+ },
+ "시설 관리": {
+  "inspect": "점검",
+  "repair": "장비 수리",
+  "alert": "이상 신고",
+  "barrier": "이용 제한"
+ },
+ "안내와 소통": {
+  "announce": "공지",
+  "bell": "알림",
+  "help": "문의",
+  "note": "메모"
+ },
+ "계정과 운영": {
+  "key": "로그인",
+  "shield": "계정 보호",
+  "stats": "이용 통계",
+  "admin": "관리자"
+ },
+ "현장 활동": {
+  "camera": "사진 촬영",
+  "handoff": "인계",
+  "tidy": "정리 정돈",
+  "cheer": "응원"
+ },
+ "기존 마스코트": {
+  "calendar": "예약",
+  "guide": "매뉴얼",
+  "scan": "QR 인증",
+  "arrival": "입실",
+  "departure": "퇴실",
+  "thanks": "제출 완료",
+  "cleaning": "청소",
+  "guitar": "기타",
+  "drums": "드럼",
+  "vocal": "보컬"
+ }
+}
+const presets=Object.assign({},...Object.values(artGroups))
 // Missing key = built-in art, empty string = explicitly hidden.
 let menuArt={},artReady=false
 async function artRequest(change={}){
@@ -43,8 +88,8 @@ async function artRequest(change={}){
 }
 function artImage(key,value=menuArt[key]){
  if(value==='')return ''
- const asset=artSlots[key][1]
- const src=value?'data:image/webp;base64,'+value:asset+'.webp'+(asset==='cleaning'?'?v=23':'')
+ const asset=Object.hasOwn(presets,value)?value:artSlots[key][1]
+ const src=(Object.hasOwn(artGroups['기존 마스코트'],asset)?'':'presets/')+asset+'.webp'+(asset==='cleaning'?'?v=23':'')
  return '<img class="menuArt" width="96" height="96" src="'+esc(src)+'" alt="">'
 }
 function pageIntro(title,subtitle,key){
@@ -55,58 +100,25 @@ function artPanel(){
  return '<p class="muted">메뉴에 표시할 그림을 선택하세요. 저장하면 모든 사용자에게 적용됩니다.</p><div class="artList">'+
  Object.entries(artSlots).map(([key,[title]])=>{
   const value=menuArt[key]
-  return '<div class="artRow"><div class="artTile">'+(artImage(key)||'없음')+'</div><div class="grow"><b>'+title+'</b><div class="muted">'+(value===''?'이미지 없음':value?'직접 등록':'기본 이미지')+'</div></div>'+
+  return '<div class="artRow"><div class="artTile">'+(artImage(key)||'없음')+'</div><div class="grow"><b>'+title+'</b><div class="muted">'+(value===''?'이미지 없음':Object.hasOwn(presets,value)?presets[value]:'기본 이미지')+'</div></div>'+
    btn('변경',"editArt('"+key+"')",'mini white')+'</div>'
  }).join('')+'</div>'
 }
 function editArt(key){
- const current=menuArt[key],kind=current===''?'hide':current?'custom':'default'
+ if(!user.manager||!artReady)return
+ const current=menuArt[key]??'default'
+ const option=(id,title,content)=>'<label class="presetChoice"><input type="radio" name="preset" value="'+id+'" '+(current===id?'checked':'')+'>'+content+'<span>'+title+'</span></label>'
+ const choices=Object.entries(artGroups).map(([name,items])=>
+  '<h3>'+name+'</h3><div class="presetGrid">'+Object.entries(items).map(([id,title])=>option(id,title,artImage(key,id))).join('')+'</div>').join('')
  modal(artSlots[key][0]+' 이미지',form(
-  '<div class="artPreview"></div><label>표시 방식<select name="kind" onchange="previewArt(this.form)">'+
-  [['default','기본 이미지'],['custom','직접 등록'],['hide','이미지 없음']].map(([v,t])=>'<option value="'+v+'" '+(kind===v?'selected':'')+'>'+t+'</option>').join('')+
-  '</select></label><div class="artUpload"><label>이미지 선택<input type="file" name="picture" accept="image/png,image/jpeg,image/webp" onchange="previewArt(this.form)"></label><small>PNG, JPG, WebP · 최대 5MB · 정사각형 권장</small></div>'+
-  '<p class="muted">기본 이미지 또는 이미지 없음으로 저장하면 직접 등록한 그림이 삭제됩니다.</p>',
-  'saveArt(this)','저장'))
- const f=pop.querySelector('form')
- f.dataset.key=key
- previewArt(f)
+  '<div class="presetPicker"><div class="presetGrid artModes">'+option('default','기본 이미지',artImage(key,null))+option('','이미지 없음',icon('x',24))+'</div>'+choices+'</div>',
+  "saveArt(this,'"+key+"')",'저장'))
 }
-async function previewArt(f){
- const key=f.dataset.key,kind=f.elements.kind.value,file=f.elements.picture.files[0]
- const preview=f.querySelector('.artPreview'),save=f.querySelector('button[type=submit]')
- const revision=f.revision=(f.revision||0)+1
- f.querySelector('.artUpload').hidden=kind!=='custom'
- f.querySelector('.error').textContent=''
- save.disabled=true
- f.pictureData=null
- if(kind==='hide'){preview.textContent='이미지 없이 표시됩니다.';f.pictureData='';save.disabled=false;return}
- if(kind==='default'){preview.innerHTML=artImage(key,null);save.disabled=false;return}
- if(!file){
-  if(!menuArt[key]){preview.textContent='등록할 이미지를 선택하세요.';return}
-  f.pictureData=menuArt[key]
- }else{
-  preview.textContent='이미지 준비 중…'
-  try{
-   if(file.size>5242880||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
-   const img=await createImageBitmap(file)
-   const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(img.width,img.height))
-   c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s))
-   c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
-   if(revision!==f.revision)return
-   const url=c.toDataURL('image/webp',.88)
-   if(!url.startsWith('data:image/webp;base64,')||url.length>140000)throw Error()
-   f.pictureData=url.split(',')[1]
-  }catch{
-   if(revision===f.revision)preview.textContent='이미지를 처리하지 못했습니다. 5MB 이하의 PNG, JPG, WebP 파일을 선택하세요.'
-   return
-  }
- }
- preview.innerHTML=artImage(key,f.pictureData)
- save.disabled=false
-}
-function saveArt(f){
- if(!user.manager||f.querySelector('button[type=submit]').disabled)return
- act(()=>artRequest({p_slot:f.dataset.key,p_image:f.pictureData,p_ticket:sessionStorage.hs||''}),'메뉴 이미지를 저장했습니다.')
+function saveArt(f,key){
+ if(!user.manager)return
+ const id=f.elements.preset.value
+ if(id!==''&&id!=='default'&&!Object.hasOwn(presets,id))return
+ act(()=>artRequest({p_slot:key,p_image:id==='default'?null:id,p_ticket:sessionStorage.hs||''}),'메뉴 이미지를 저장했습니다.')
 }
 let weekRoom=1,weekOffset=0
 function weekRows(d){

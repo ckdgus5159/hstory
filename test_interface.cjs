@@ -125,7 +125,6 @@ assert.match(art('guide()'),/guide.webp/)
 assert.match(art('qr()'),/scan.webp/)
 assert.doesNotMatch(art("menuArt.book='';mode='book';booking()"),/calendar.webp/)
 assert.match(art("mode='direct';booking()"),/calendar.webp/)
-assert.match(art("menuArt.book='YWJj';mode='book';booking()"),/data:image\/webp;base64,YWJj/)
 for(const dir of ['enter','exit']){
  const guest=instance('#'+dir+'='+'1'.repeat(48))
  assert(guest('renderDoor();app.innerHTML').includes(dir==='enter'?'arrival.webp':'departure.webp'))
@@ -133,3 +132,14 @@ for(const dir of ['enter','exit']){
  assert.doesNotMatch(guest("menuArt.done='';renderDoor();app.innerHTML"),/thanks.webp/)
 }
 console.log('PASS menu images, hidden slots, overrides and QR completion')
+assert.match(art("menuArt.book='YWJj';mode='book';booking()"),/calendar.webp/)
+assert.equal(art('Object.keys(presets).length'),30)
+for(const id of art('Object.keys(presets)')){
+ const path=art("artImage('book','"+id+"')").match(/src="([^"?]+)/)[1]
+ assert(fs.existsSync('dist/'+path),id)
+}
+const picker=art("editArt('book');pop.innerHTML")
+assert.doesNotMatch(picker,/type="file"|직접 등록/)
+assert.equal(picker.split('name="preset"').length-1,32)
+assert.match(art("menuArt.book='repair';booking()"),/presets\/repair.webp/)
+console.log('PASS preset-only menu picker and 30 built-in assets')

@@ -341,17 +341,25 @@ img[src="guitar.webp"]{--outline:url("guitar-outline.svg")}
 .pageIntro img.menuArt{height:clamp(86px,22vw,120px);object-fit:contain}
 section>.menuArt{display:block;margin:12px auto;width:136px;height:136px;object-fit:contain}
 .artList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
-.artRow,.artTile,.artPreview{display:flex;align-items:center;gap:10px}
+.artRow,.artTile{display:flex;align-items:center;gap:10px}
 .artRow{padding:10px;border:1px solid var(--edge);border-radius:16px;font-size:15px}
 .artRow .grow{flex:1}
 .artRow .muted{font-size:13px}
-.artTile,.artPreview{justify-content:center;background:var(--canvas);border-radius:12px;color:var(--secondary);text-align:center}
+.artTile{justify-content:center;background:var(--canvas);border-radius:12px;color:var(--secondary);text-align:center}
 .artTile{flex:none;width:60px;height:60px;font-size:13px}
-.artTile img,.artPreview img{object-fit:contain;width:94%;height:94%}
-.artPreview{height:150px;margin:12px 0;padding:6px}
-.artUpload[hidden]{display:none}
-.artUpload input{width:100%;max-width:100%;padding:8px}
+.artTile img{object-fit:contain;width:94%;height:94%}
 img.menuArt[src="drums.webp"][alt]{
  -webkit-mask:url("drums-outline.svg") center / contain no-repeat;
  mask:url("drums-outline.svg") center / contain no-repeat;
 }
+.presetPicker{max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+.presetPicker h3{font-size:15px;margin:16px 0 8px}
+.presetGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.presetGrid.artModes{grid-template-columns:1fr 1fr}
+.presetChoice{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;margin:0;padding:7px 2px;background:#f6f9fe;border:2px solid transparent;border-radius:12px;cursor:pointer;font-size:13px;text-align:center}
+.presetChoice input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.presetChoice:has(:checked){border-color:var(--brand);background:var(--sky);color:var(--brand-ink)}
+.presetChoice:focus-within{outline:2px solid #152c50;outline-offset:1px}
+.presetChoice img{width:100%;height:clamp(50px,15vw,76px);object-fit:contain}
+.artModes :is(img,svg){height:48px;width:48px}
+@media(max-width:380px){.presetGrid:not(.artModes){grid-template-columns:repeat(3,minmax(0,1fr))}}
