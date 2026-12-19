@@ -145,3 +145,16 @@ assert.match(art("menuArt.book='repair';booking()"),/presets\/repair.webp/)
 console.log('PASS preset-only menu picker and 31 built-in assets')
 assert.match(art("menuArt.exit='lights';artImage('exit')"),/presets\/lights.webp/)
 assert.match(picker,/조명 단속/)
+
+{
+ const view=instance()
+ view(`logs[0].s=5
+ logs[0].events=['book','approve','cancel'].map((action,i)=>({
+  action,id:79+i,login:['team1','manager_a','manager_b'][i],actor:'ignored',keys:[],
+  logged:'2026-12-19T01:00:00Z',detail:i===2?{reason:'시설 점검'}:{}
+ }))
+ openRecord(0)
+ assert.match(pop.innerHTML,/예약번호 10[^]*예약 신청[^]*10:00:00[^]*신청 계정 · team1[^]*예약 승인[^]*승인 계정 · manager_a[^]*취소 계정 · manager_b[^]*취소 사유 · 시설 점검/)
+ assert.doesNotMatch(pop.innerHTML,/#(79|80|81)|ignored/)`)
+ console.log('PASS separate reservation number, action accounts, KST and cancellation reason')
+}

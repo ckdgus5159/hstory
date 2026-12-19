@@ -690,7 +690,7 @@ const actions12={force:'강제 퇴실',review:'관리자 확인 완료',resolve:
 const visual=['에어컨 또는 장비가 켜져 있음','쓰레기·정리 상태 불량','장비 외관 파손·부품 이탈','바닥 물기·시설물 파손']
 function explain(op,id,issue=null){
  const report=op==='report'
- modal(actions12[op]+' #'+id,form((report&&door?affiliationFields('','affiliation')+'<label>이름<input id=writer required maxlength=60></label>':'')+
+ modal(actions12[op]+' · 예약번호 '+id,form((report&&door?affiliationFields('','affiliation')+'<label>이름<input id=writer required maxlength=60></label>':'')+
  (op==='force'?'<p class=notice>퇴실 점검 없이 사용을 종료합니다. 현장 확인 후 처리하세요.</p>':'')+
  '<label>'+(report?'공간·장비와 증상':op==='note'?'메모':op==='resolve'?'조치 내용':'사유')+'<textarea required maxlength=600 id=reason rows=4 placeholder="'+(report?'악기방 신디 A의 전원은 들어오지만 소리가 나지 않습니다.':'내용을 입력하세요.')+'"></textarea></label>'+
  (report?'<label>현장 사진 (선택)</label>'+photoField(true).replace('required',''):''),
@@ -790,7 +790,7 @@ function adminActions(){return '<div class="recordTabs adminActions">'+btn('직�
 function recordActions(x){
  const button=(op,id=null)=>btn(actions12[op],"explain('"+op+"',"+x.id+","+id+")",op==='force'?'danger mini':'white mini')
  return '<div class=recordTabs>'+button('note')+(x.s===2?button('force'):'')+(reviewed(x)?pill('관리자 확인 완료','green'):x.s===3?btn('관리자 확인 완료','confirmReview('+x.id+')','blue mini'):'')+'</div>'+
- unresolved(x).map(e=>line('미조치 #'+e.id,esc(e.detail.reason||'입실 이상 보고'),button('resolve',e.id))).join('')
+ unresolved(x).map(e=>line('미조치 신고 · '+recordTime(e.logged),esc(e.detail.reason||'입실 이상 보고'),button('resolve',e.id))).join('')
 }
 async function confirmReview(id){if(await askUser('점검 기록과 사진을 확인하셨나요?'))act(()=>api('review',{id}),'확인 완료')}
 function comparePhotos(index){
@@ -825,7 +825,7 @@ function recordList(){
   const flagged=issues(x).length
   const info=[esc(teamLabel(x.team)),contact(x),x.s<2?(hours(x.ends)<=now?'기간 종료':states[x.s]):''].filter(Boolean)
   return `<button class="recordCard ${logState(x)}" onclick="openRecord(${i})">
-   <span class="recordMain"><span class="recordTitle">${name(x)} <small>#${x.id}</small></span>
+   <span class="recordMain"><span class="recordTitle">${name(x)} <small>예약번호 ${x.id}</small></span>
    <span>${period(x)}</span><span>${info.join(' · ')}</span></span>
    <span class="recordMeta">${recordBadge(x)}<span>${reviewed(x)?'확인 완료 · ':''}${flagged?(unresolved(x).length?'미조치 · ':'조치 완료 · '):''}${count?'사진 '+count+'장':'사진 없음'}</span></span>${icon('right',17)}</button>`
  }).join('')
@@ -842,24 +842,32 @@ function checkLabel(event,key){
  event.detail.labels?.[k]||user.tasks[k]
  return (rooms[r]?rooms[r]+' · ':'')+esc(label||'점검 항목')
 }
+function recordTime(value){
+ return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+}
 function openRecord(index){
  if(!user.manager)return
  const x=logs[index],room=x.r.length
  const names={...actions12,book:'예약 신청',approve:'예약 승인',reject:'거절',cancel:'취소',people:'인원 변경',enter:room?'입실':'수령',exit:room?'퇴실':'반납'}
+ const labels={book:'신청 계정',direct:'직접 예약 계정',approve:'승인 계정',reject:'거절 계정',cancel:'취소 계정',force:'강제 퇴실 계정',review:'확인 계정',resolve:'조치 계정',note:'작성 계정'}
  const events=x.events.map((e,i)=>{
   const info=e.detail||{},checks=info.checks||[]
-  const actor=[e.actor||e.login,teamLabel(info.affiliation),info.guest?'현장 QR':''].filter(Boolean).map(esc).join(' · ')
+  const related=info.issue && x.events.find(item=>item.id===info.issue)
+  const reasonLabel=({cancel:'취소 사유',reject:'거절 사유',force:'강제 퇴실 사유',resolve:'조치 내용',report:'신고 내용',note:'메모'})[e.action]||'내용'
+  const actor=labels[e.action]?labels[e.action]+' · '+esc(e.login||'기록 없음'):[e.actor||e.login,teamLabel(info.affiliation),info.guest?'현장 QR':''].filter(Boolean).map(esc).join(' · ')
   const photos=e.keys.map((key,j)=>`<figure><button type="button" class="evidence" data-event="${i}" data-file="${j}">사진 불러오는 중…</button><figcaption>${checkLabel(e,key)}</figcaption></figure>`).join('')
   const report=e.action==='enter'?(checks.length?'<strong class="issue">이상 보고</strong>':'이상 없음'):e.action==='exit'?'점검 완료':''
-  return `<article class="eventReport"><b>${names[e.action]||esc(e.action)} #${e.id}</b><div>${esc(info.reason||"")}${info.issue?" · 신고 #"+info.issue:""}</div>
-    <time>${new Date(e.logged).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</time>
-    <div class="muted">${actor}</div>
+  return `<article class="eventReport"><b>${names[e.action]||esc(e.action)}</b>
+    <time>${recordTime(e.logged)}</time>
+    ${actor?'<div class="muted">'+actor+'</div>':''}
+    ${related?'<div>관련 신고 · '+recordTime(related.logged)+' '+esc(related.detail?.reason||'입실 이상 보고')+'</div>':''}
+    ${info.reason?'<div>'+reasonLabel+' · '+esc(info.reason)+'</div>':''}
     ${e.action==='people'?esc((info.people||[]).join(', ')):''}
     ${info.handover?'인계 소속 · '+esc(teamLabel(info.handover))+'<br>':''}${report}${info.hallChecked?'<div class=muted>메인홀 점검 완료</div>':''}
     ${checks.length?'<ul>'+checks.map(k=>'<li>'+checkLabel(e,k)+'</li>').join('')+'</ul>':''}
     ${photos?'<div class="proofGrid">'+photos+'</div>':''}</article>`
  }).join('')
- modal('예약 상세 #'+x.id,'<div class="recordView">'+line(name(x),period(x),recordBadge(x))+
+ modal('예약 상세 · 예약번호 '+x.id,'<div class="recordView">'+line(name(x),period(x),recordBadge(x))+
   line(esc(teamLabel(x.team)),[contact(x),esc(x.m)].filter(Boolean).join(' · '))+
   recordActions(x)+btn('입실 · 퇴실 사진 비교','comparePhotos('+index+')','soft wide')+(events||'<p>등록된 기록이 없습니다.</p>')+'</div>')
  pop.scrollTop=0
