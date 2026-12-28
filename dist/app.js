@@ -1057,9 +1057,10 @@ let stockData=null,stockTab='all',stockPlace='',stockFilter='all'
 const places=['연습실','지하창고','3층사물함']
 const placeOf=item=>item.room===3?item.place:places[0]
 const locationText=item=>item.room===3?item.place:'연습실 · '+rooms[item.room]
-const loanNames={pending:'승인 대기',out:'대여 중',done:'반납 완료',cancelled:'신청 취소',rejected:'거절',late:'반납 지연'}
-const loanSteps={loan_request:'대여 신청',loan_approve:'승인 및 대여',loan_cancel:'신청 취소',loan_reject:'신청 거절',loan_return:'반납'}
-function loanState(l){return l.state==='out'&&l.due<stockData.day?'late':l.state}
+const loanNames={pending:'승인 대기',out:'대여 중',partial:'부분 반납',verifying:'반납 확인 대기',done:'반납 완료',cancelled:'신청 취소',rejected:'거절',late:'반납 지연'}
+const loanSteps={loan_request:'대여 신청',loan_approve:'승인 및 대여',loan_cancel:'신청 취소',loan_reject:'신청 거절',loan_return:'반납',loan_receive:'반납 등록',loan_confirm:'반납 확인 완료',loan_decline:'반납 반려'}
+function lateRemainder(l){return l.state==='out'&&l.due<stockData.day&&l.qty>l.back+l.awaiting}
+function loanState(l){return l.awaiting?'verifying':l.state!=='out'?l.state:l.due<stockData.day?'late':l.back?'partial':'out'}
 function stockInfo(i){
  const item=user.inventory[i],held=stockData.held.filter(t=>t.idx===i)
  const out=held.reduce((s,t)=>s+t.qty,0),bad=item.damaged||0
@@ -1074,22 +1075,24 @@ function stockPage(){
  if(!stockData||stockData.account!==user.login)return top+'<p class=notice role=status>장비 현황을 불러오는 중입니다.</p>'
  const items=user.inventory.map((_,i)=>stockInfo(i)),loans=loanGroups()
  const sum=k=>items.reduce((s,x)=>s+x[k],0)
- const count=k=>loans.filter(l=>loanState(l)===k).length
+ const count=k=>loans.filter(l=>loanState(l)===k||k==='late'&&lateRemainder(l)).length
  const tile=(title,n,tab,f,unit='개',warn=false)=>btn('<span>'+title+'</span><strong>'+n+'<small>'+unit+'</small></strong>',"switchStock('"+tab+"','"+f+"')",'stockTile'+(warn&&n?' alert':''))
  const stats='<div class="stockStats">'+tile('대여 가능',sum('free'),'all','free')+tile('대여 중',sum('out'),'all','out')+
   (mgr?tile('반납 지연',count('late'),'loans','late','건',true)+tile('승인 대기',count('pending'),'loans','pending','건'):tile('내 신청 대기',count('pending'),'loans','pending','건')+tile('내 반납 지연',count('late'),'loans','late','건',true))+'</div>'
  const tabs={all:'보유 장비',loans:mgr?'대여 관리':'내 대여 내역',...(mgr?{check:'장비 점검'}:{})}
  if(!tabs[stockTab]){stockTab='all';stockFilter='all'}
+ const queue=count('verifying')
+ const review=queue?btn('반납 확인 대기 '+queue+'건　›',"switchStock('loans','verifying')",'returnQueue wide'):''
  const nav='<div class="wkRooms loanNav">'+Object.entries(tabs).map(([k,v])=>btn(v,"switchStock('"+k+"')",stockTab===k?'on':'')).join('')+'</div>'
  const filters=stockTab==='loans'?{all:'전체 내역',...loanNames}:stockTab==='check'?{all:'전체 장비',bad:'고장 있음',new:'미점검'}:{all:'전체 상태',free:'대여 가능',out:'대여 중',bad:'고장 있음'}
  const locs=places
  if(!locs.includes(stockPlace))stockPlace=''
  const picks='<div class="loanPicks"><select aria-label="보관 장소" onchange="switchStock(stockTab,stockFilter,this.value)"><option value="">모든 장소</option>'+locs.map(p=>'<option value="'+esc(p)+'" '+(p===stockPlace?'selected':'')+'>'+esc(p)+'</option>').join('')+'</select><select aria-label="장비 및 대여 상태" onchange="switchStock(stockTab,this.value,stockPlace)">'+Object.entries(filters).map(([k,v])=>'<option value="'+k+'" '+(k===stockFilter?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
  const match=x=>!stockPlace||x.place===stockPlace
- const content=stockTab==='loans'?loans.filter(l=>l.items.some(r=>match(items[r.idx]))&&(stockFilter==='all'||loanState(l)===stockFilter||stockFilter==='out'&&l.state==='out')).map(loanRow).join(''):
+ const content=stockTab==='loans'?loans.filter(l=>l.items.some(r=>match(items[r.idx]))&&(stockFilter==='all'||loanState(l)===stockFilter||stockFilter==='late'&&lateRemainder(l)||stockFilter==='out'&&l.state==='out')).map(loanRow).join(''):
  items.filter(x=>match(x)&&(stockFilter==='all'||(stockFilter==='new'?!x.item.inspected:x[stockFilter]>0))).map(stockCard).join('')
  const tools=stockTab==='all'?'<div class="inventoryTools">'+btn(user.manager?'장비 직접 대여':'장비 대여 신청','askLoan()','blue')+(mgr?btn('+ 악기 추가',"equipmentForm(-1,'악기')",'white mini')+btn('+ 장비 추가',"equipmentForm(-1,'장비')",'white mini'):'')+'</div>':''
- return '<div class="loanPage">'+top+stats+nav+'<section>'+picks+tools+'<div class="stockGrid">'+(content||'<p class="notice">해당하는 내역이 없습니다.</p>')+'</div></section></div>'
+ return '<div class="loanPage">'+top+stats+review+nav+'<section>'+picks+tools+'<div class="stockGrid">'+(content||'<p class="notice">해당하는 내역이 없습니다.</p>')+'</div></section></div>'
 }
 function stockCard(x){
  const {item,i,out,bad,free,place}=x,check=stockTab==='check'
@@ -1103,11 +1106,13 @@ function loanGroups(){
  const groups=new Map()
  for(const row of stockData.rows){
   const id=row.request_id||row.id
-  if(!groups.has(id))groups.set(id,{...row,id,qty:0,back:0,items:[]})
+  if(!groups.has(id))groups.set(id,{...row,id,qty:0,back:0,awaiting:0,items:[]})
   const group=groups.get(id)
   group.items.push(row)
   group.qty+=row.qty
   group.back+=row.back
+  group.awaiting+=row.awaiting||0
+  if(row.awaiting)group.return_token=row.return_token
   if(row.state==='out')group.state='out'
  }
  return [...groups.values()].map(l=>{
@@ -1120,31 +1125,52 @@ const getLoan=id=>loanGroups().find(l=>l.id===id)
 function loanContents(l){
  return l.items.map(r=>{
   const info=stockInfo(r.idx)
-  const remaining=l.state==='out'?' · 미반납 '+(r.qty-r.back)+'개':l.state==='pending'?' · 현재 가능 '+info.free+'개':''
+  const remaining=l.state==='out'?' · 미반납 '+(r.qty-r.back-(r.awaiting||0))+'개'+(r.awaiting?' · 확인 대기 '+r.awaiting+'개':''):l.state==='pending'?' · 현재 가능 '+info.free+'개':''
   return line(esc(r.title)+' · '+r.qty+'개',esc(locationText(info.item))+remaining,r.state==='done'?pill('반납 완료','green'):r.state==='pending'&&info.free<r.qty?pill('부족','orange'):'')
  }).join('')
 }
+function mayConfirm(l){return user.manager && l.awaiting>0}
+function returnButton(l,style){
+ if(l.state!=='out')return ''
+ if(l.awaiting)return mayConfirm(l)?btn('반납 확인','verifyReturn('+l.id+')',style):''
+ return btn('반납 등록',"processLoan("+l.id+",'loan_return')",style)
+}
+function verifyReturn(id){
+ const l=getLoan(id)
+ if(!mayConfirm(l))return
+ const submission=l.items.find(r=>r.awaiting).history.at(-1)
+ const receipt=submission?line('반납 등록 · '+esc(submission.login),recordTime(submission.at)+(submission.note?'<br>'+esc(submission.note):'')):''
+ const rows=l.items.filter(r=>r.awaiting).map(r=>line(esc(r.title),esc(locationText(user.inventory[r.idx])),pill(r.awaiting+'개'))).join('')
+ modal('반납 확인 · 대여번호 '+id,line(esc(l.owner_id),'확인할 수량 '+l.awaiting+'개 · 확인 후 미반납 '+(l.qty-l.back-l.awaiting)+'개')+
+ receipt+rows+'<p class=notice>실제로 돌려받은 품목과 수량이 일치할 때만 확인해 주세요. 확인한 수량은 대여 가능 재고로 돌아갑니다.</p>'+
+ form(loanMemo('확인 메모 (반려 시 필수)')+btn('반려하기','finishReturn(this.form,'+id+',true)','white wide'),'finishReturn(this,'+id+',false)','반납 확인 완료'))
+}
+function finishReturn(f,id,deny){
+ const note=f.elements.note.value.trim(),token=getLoan(id).return_token
+ if(deny&&!note)return feedback($('err'),'반려 사유를 입력하세요.')
+ act(async()=>{await api(deny?'loan_decline':'loan_confirm',{id,token,note});stockFilter='all';visit(false,true)},deny?'반납을 반려했습니다.':'반납을 확인했습니다.')
+}
 function loanRow(l){
  const k=loanState(l),active=l.state==='out'
- return '<article><div class="stockHead"><div><small>대여번호 '+l.id+' · '+l.items.length+'종 '+l.qty+'개</small><h3>'+esc(l.title)+'</h3></div>'+pill(loanNames[k],k==='late'||k==='pending'?'orange':k==='out'?'green':'gray')+'</div>'+
+ return '<article class="loanBlock loan-'+k+'"><div class="stockHead"><div><small>대여번호 '+l.id+' · '+l.items.length+'종 '+l.qty+'개</small><h3>'+esc(l.title)+'</h3></div>'+pill(loanNames[k],k==='late'||k==='pending'?'orange':k==='out'?'green':'gray')+'</div>'+
  (user.manager?'<b>'+esc(teamLabel(l.team))+' · '+esc(l.owner_id)+'</b>':'')+'<div class="muted">반납 예정일 '+esc(l.due)+'</div>'+
- (active?'<b class="'+(k==='late'?'issue':'')+'">미반납 '+(l.qty-l.back)+'개</b> · 반납 '+l.back+'개':'')+
- '<div class="loanButtons">'+btn(user.manager&&l.state==='pending'?'신청 검토':'상세 보기','loanDetail('+l.id+')',user.manager&&l.state==='pending'?'blue mini':'white mini')+(user.manager&&active?btn('반납 처리',"processLoan("+l.id+",'loan_return')",'blue mini'):'')+'</div></article>'
+ (active?'<b class="'+(lateRemainder(l)?'issue':'')+'">'+(lateRemainder(l)&&l.awaiting?'반납 지연 · ':'')+'미반납 '+(l.qty-l.back-l.awaiting)+'개</b> · 확인 완료 '+l.back+'개'+(l.awaiting?' · 확인 대기 '+l.awaiting+'개':''):'')+
+ '<div class="loanButtons">'+btn(user.manager&&l.state==='pending'?'신청 검토':'상세 보기','loanDetail('+l.id+')',user.manager&&l.state==='pending'?'blue mini':'white mini')+returnButton(l,'blue mini')+'</div></article>'
 }
 function loanDetail(id){
  const l=getLoan(id),open=l.state==='pending'
  const action=(label,op,style)=>btn(label,"processLoan("+id+",'"+op+"')",style)
- const actions=open?(user.manager?action('거절','loan_reject','white')+action('승인 및 대여','loan_approve','blue'):action('신청 취소','loan_cancel','white')):user.manager&&l.state==='out'?action('반납 처리','loan_return','blue'):''
- const events=l.items.flatMap((r,i)=>r.history.filter(e=>!i||e.op==='loan_return').map(e=>({...e,title:r.title}))).sort((a,b)=>a.at.localeCompare(b.at))
+ const actions=open?(user.manager?action('거절','loan_reject','white')+action('승인 및 대여','loan_approve','blue'):action('신청 취소','loan_cancel','white')):returnButton(l,'blue')
+ const events=l.items.flatMap((r,i)=>r.history.filter(e=>!i||['loan_return','loan_receive','loan_confirm','loan_decline'].includes(e.op)).map(e=>({...e,title:r.title}))).sort((a,b)=>a.at.localeCompare(b.at))
  modal('대여 상세 · 대여번호 '+id,line(esc(teamLabel(l.team))+' · '+esc(l.owner_id),'반납 예정일 '+esc(l.due),pill(loanNames[loanState(l)]))+
  '<p>'+esc(l.purpose)+'</p><h3>장비 '+l.items.length+'종 · 총 '+l.qty+'개</h3>'+loanContents(l)+'<div class="loanButtons">'+actions+'</div><h3>처리 이력</h3>'+
- events.map(e=>line(loanSteps[e.op]+(e.op==='loan_return'?' · '+esc(e.title)+' '+e.qty+'개':''),recordTime(e.at)+(user.manager?' · '+esc(e.login):'')+(e.note&&e.op!=='loan_request'?'<br>'+esc(e.note):''))).join(''))
+ events.map(e=>line(loanSteps[e.op]+(['loan_return','loan_receive','loan_confirm','loan_decline'].includes(e.op)?' · '+esc(e.title)+' '+e.qty+'개':''),recordTime(e.at)+(user.manager?' · '+esc(e.login):'')+(e.note&&e.op!=='loan_request'?'<br>'+esc(e.note):''))).join(''))
 }
 function processLoan(id,op){
  const l=getLoan(id)
  if(op==='loan_return'){
   const fields=l.items.filter(r=>r.qty>r.back).map(r=>'<label class="returnItem"><span>'+esc(r.title)+'<small>'+esc(locationText(user.inventory[r.idx]))+' · 미반납 '+(r.qty-r.back)+'개</small></span><input type=number inputmode=numeric min=0 max="'+(r.qty-r.back)+'" required value="0" name="q'+r.id+'"></label>').join('')
-  modal('반납 처리 · 대여번호 '+id,form('<p class=muted>이번에 돌려받은 수량만 입력하세요.</p>'+btn('남은 수량 모두 입력','fillReturns(this.form)','soft mini')+fields+loanMemo('상태 및 특이사항 (선택)'),'receiveLoan(this,'+id+')','반납 저장'))
+  modal('반납 등록 · 대여번호 '+id,form('<p class=muted>이번에 반납한 수량만 입력하세요. 관리자 확인 후 재고에 반영됩니다.</p>'+btn('남은 수량 모두 입력','fillReturns(this.form)','soft mini')+fields+loanMemo('상태 및 특이사항 (선택)'),'receiveLoan(this,'+id+')','반납 등록'))
   return
  }
  const body=op==='loan_approve'?'<p class=notice>승인 시 모든 품목이 즉시 대여 중으로 바뀝니다.</p>':loanMemo('사유',true)
@@ -1155,7 +1181,7 @@ function receiveLoan(f,id){
  const inputs=new FormData(f)
  const items=getLoan(id).items.map(r=>({id:r.id,previous:r.back,qty:+inputs.get('q'+r.id)})).filter(t=>t.qty>0)
  if(!items.length)return feedback($('err'),'반납 수량을 입력하세요.')
- act(()=>api('loan_receive',{id,items,note:inputs.get('note')}),'반납 내역을 저장했습니다.')
+ act(async()=>{await api('loan_receive',{id,items,note:inputs.get('note')});stockFilter='all';visit(false,true)},'반납을 등록했습니다. 관리자 확인 대기 중입니다.')
 }
 function loanForm(title,body,op,params,label){
  modal(title,form(body,'submitLoan(this)',label))

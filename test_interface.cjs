@@ -170,8 +170,8 @@ assert.match(picker,/조명 단속/)
  assert.match(app.innerHTML,/매뉴얼/)`)
  for(const cmd of ["switchStock('all')","switchStock('loans','late')","switchStock('check','bad')"])validate(ui(cmd+';app.innerHTML'))
  for(const cmd of ["askLoan(0)","stockCheck(0)","loanDetail(2)","processLoan(2,'loan_return')","equipmentForm(0)"])validate(ui(cmd+';pop.innerHTML'))
- ui(`switchStock('loans','late');assert.match(app.innerHTML,/미반납 1개/);assert.match(app.innerHTML,/반납 처리/)
- user.manager=false;render();assert.doesNotMatch(app.innerHTML,/반납 처리|장비 점검/)
+ ui(`switchStock('loans','late');assert.match(app.innerHTML,/미반납 1개/);assert.match(app.innerHTML,/반납 등록/)
+ user.manager=false;render();assert.doesNotMatch(app.innerHTML,/반납 확인 완료|장비 점검/)
  switchStock('all');assert.match(app.innerHTML,/대여 신청/);assert.doesNotMatch(app.innerHTML,/장비 추가/)
  user.login=null;render();assert.doesNotMatch(app.innerHTML,/마이크/);assert.match(app.innerHTML,/이용 매뉴얼/)`)
  console.log('PASS role-based stock, custom storage, partial returns, late filters, inspection and guest manual')
@@ -196,4 +196,18 @@ assert.match(picker,/조명 단속/)
  user.manager=false;reviewBasket();assert.doesNotMatch(pop.innerHTML,/즉시 대여 등록/)`)
  validate(ui('pop.innerHTML'))
  console.log('PASS mixed-location basket, one approval and itemized outstanding returns')
+}
+{
+ const ui=instance()
+ ui(`page=7;user.inventory=[{name:'신디',qty:2,room:1,kind:'악기'}]
+ const testLoan={id:30,idx:0,owner_id:'demo',team:'본부',state:'out',due:'2026-12-30',qty:2,back:0,request_id:30,purpose:'공연',history:[],title:'신디'}
+ stockData={account:user.login,rev:1,day:'2026-12-28',held:[],checks:[],rows:[testLoan]}
+ switchStock('loans');assert.match(app.innerHTML,/loan-out/)
+ testLoan.back=1;render();assert.match(app.innerHTML,/loan-partial/)
+ testLoan.awaiting=1;testLoan.return_token='test';render();assert.match(app.innerHTML,/loan-verifying/);assert.match(app.innerHTML,/반납 확인 대기 1건/);assert.match(app.innerHTML,/verifyReturn/)
+ verifyReturn(30);assert.match(pop.innerHTML,/반납 확인 완료/)
+ user.manager=false;render();assert.doesNotMatch(app.innerHTML,/verifyReturn/)
+ testLoan.awaiting=0;testLoan.back=2;testLoan.state='done';render();assert.match(app.innerHTML,/loan-done/)`)
+ validate(ui('pop.innerHTML'))
+ console.log('PASS loan state colors and manager return review')
 }

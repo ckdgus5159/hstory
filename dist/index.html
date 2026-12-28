@@ -192,6 +192,15 @@ dialog:has(.gearPicker){width:min(580px,96vw);overflow:hidden}
 .loanPage .inventoryTools .blue{margin-right:auto}
 @media(max-width:550px){.loanPage .inventoryTools .blue{flex:1 0 100%}.zoneTabs button{font-size:13px}.gearChoice{padding:10px 7px;gap:6px}.qtyStep button{width:34px}.qtyStep input[type=number]{width:38px}}
 @media(max-height:460px){dialog:has(.gearPicker){overflow:auto}.gearPicker{height:360px}}
+.stockGrid article.loanBlock{--tone:#64748b;--tint:#f1f5f9;--label:#43516a;border-left:5px solid var(--tone);background:linear-gradient(115deg,var(--tint),white 87%)}
+.stockGrid .loanBlock.loan-pending{--tone:#eba322;--tint:#fff5d9;--label:#805000}
+.stockGrid .loanBlock.loan-out{--tone:#286bea;--tint:#eaf2ff;--label:#174fa8}
+.stockGrid .loanBlock.loan-partial{--tone:#078c98;--tint:#e1f8fb;--label:#08646c}
+.stockGrid .loanBlock.loan-verifying{--tone:#8655d7;--tint:#f1eaff;--label:#663da3}
+.stockGrid .loanBlock.loan-done{--tone:#17a56c;--tint:#dcf8eb;--label:#08613e}
+.stockGrid .loanBlock.loan-late{--tone:#e34539;--tint:#ffebe8;--label:#a12c24}
+.stockGrid .loanBlock .stockHead .pill{background:var(--tint);color:var(--label)}
+.loanPage .returnQueue{background:#eee6ff;color:#60339f;margin:0 0 14px;border:1px solid #dbcaff}
 </style>
 <link rel="stylesheet" href="home.css?v=16">
 <link rel="stylesheet" href="interface.css?v=24">
@@ -201,4 +210,4 @@ dialog:has(.gearPicker){width:min(580px,96vw);overflow:hidden}
 <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 .416  0 0 0 0 .757  -1.5 0 1.5 0 -.06"/>
 </filter></defs></svg>
 <header><div id=head></div></header><main id=app></main><dialog id=pop aria-labelledby="dialogTitle"></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=30"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=31"></script></html>
