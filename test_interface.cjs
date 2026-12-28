@@ -160,7 +160,7 @@ assert.match(picker,/조명 단속/)
 }
 {
  const ui=instance()
- ui(`page=7;user.inventory=[{room:3,place:'창고',name:'마이크',kind:'장비',qty:4,damaged:1,repair:'점검 필요'}]
+ ui(`page=7;user.inventory=[{room:3,place:'지하창고',name:'마이크',kind:'장비',qty:4,damaged:1,repair:'점검 필요'}]
  stockData={account:user.login,rev:3,day:'2026-12-28',checks:[],held:[{idx:0,qty:1}],rows:[{idx:0,id:2,team:'본부',owner_id:'demo',qty:2,back:1,state:'out',title:'마이크',purpose:'공연',due:'2026-12-27',history:[]}]}
  render()
  assert.match($('head').innerHTML,/장비 현황/)
@@ -175,4 +175,25 @@ assert.match(picker,/조명 단속/)
  switchStock('all');assert.match(app.innerHTML,/대여 신청/);assert.doesNotMatch(app.innerHTML,/장비 추가/)
  user.login=null;render();assert.doesNotMatch(app.innerHTML,/마이크/);assert.match(app.innerHTML,/이용 매뉴얼/)`)
  console.log('PASS role-based stock, custom storage, partial returns, late filters, inspection and guest manual')
+}
+{
+ const ui=instance()
+ ui(`page=7;user.inventory=[{name:'신디',qty:1,room:1,kind:'악기'},{name:'마이크',qty:3,room:3,place:'지하창고',kind:'장비'},{name:'케이블',qty:8,room:3,place:'3층사물함',kind:'장비'}]
+ const sample={owner_id:'demo',team:'본부',state:'pending',due:'2026-12-30',back:0,request_id:11,purpose:'공연',history:[]}
+ stockData={account:user.login,rev:1,day:'2026-12-28',held:[],checks:[],rows:[{...sample,id:12,idx:1,title:'마이크',qty:2},{...sample,id:11,idx:0,title:'신디',qty:1}]}
+ assert.equal(loanGroups().length,1)
+ assert.equal(getLoan(11).qty,3)
+ askLoan()
+ assert.match($('gearChoices').innerHTML,/연습실[^]*지하창고[^]*3층사물함/)
+ basket.qty[0]=1;pickZone(2);basket.qty[1]=2;pickZone(3);basket.qty[2]=4;updateBasket()
+ assert.equal(basketText(),'3종 · 총 7개')
+ reviewBasket();assert.match(pop.innerHTML,/즉시 대여 등록/)
+ switchStock('loans','pending','지하창고');assert.equal((app.innerHTML.match(/신청 검토/g)||[]).length,1)
+ loanDetail(11);assert.match(pop.innerHTML,/신디 · 1개[^]*마이크 · 2개/)
+ stockData.rows[0].state='done';stockData.rows[0].back=2;stockData.rows[1].state='out'
+ assert.equal(getLoan(11).state,'out');assert.equal(getLoan(11).back,2)
+ processLoan(11,'loan_return');assert.match(pop.innerHTML,/q11/);assert.doesNotMatch(pop.innerHTML,/q12/)
+ user.manager=false;reviewBasket();assert.doesNotMatch(pop.innerHTML,/즉시 대여 등록/)`)
+ validate(ui('pop.innerHTML'))
+ console.log('PASS mixed-location basket, one approval and itemized outstanding returns')
 }

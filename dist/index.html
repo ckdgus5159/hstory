@@ -166,6 +166,32 @@ button.wkEntry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-a
 .stockBar i{background:#2d70ea}.stockBar i+i{background:#95b7ee}
 #placeLabel[hidden]{display:none}
 @media(max-width:640px){.stockGrid{grid-template-columns:1fr}.stockStats{grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.stockStats .stockTile{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13px}.stockTile strong{font-size:21px}.stockTile small{font-size:12px}.loanPage section{padding:12px}.stockGrid article{padding:14px}.loanPicks{gap:7px}.loanPicks select{font-size:14px;padding-left:9px}}
+dialog:has(.gearPicker){width:min(580px,96vw);overflow:hidden}
+.gearPicker{display:flex;flex-direction:column;height:min(600px,calc(90dvh - 104px));min-height:170px;gap:10px}
+.gearPicker input[type=search]{margin:0;background:#f5f8fc;border:1px solid #dae4f2;border-radius:13px;min-height:44px}
+.zoneTabs{display:grid;grid-template-columns:.75fr 1fr 1.1fr 1.22fr;background:#edf3fa;border-radius:12px;padding:4px}
+.zoneTabs button{padding:7px 1px;min-height:38px;background:transparent;font-size:14px;color:#425873;white-space:nowrap}
+.zoneTabs .on{background:#fff;color:#185ecc;box-shadow:0 2px 5px #23416c18}
+#gearChoices{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding-right:2px}
+#gearChoices h3{color:#374f74;font-size:15px;margin:10px 0 6px}
+#gearChoices h3 small{color:#62758c;font-size:13px;font-weight:500}
+.gearChoice,.basketFoot,.returnItem{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gearChoice{padding:12px 10px;margin-bottom:6px;border:1px solid #e3eaf4;border-radius:14px;overflow-wrap:anywhere}
+.gearChoice.chosen{background:#eff6ff;border-color:#74aafa}
+.gearChoice b{font-size:16px}
+.gearChoice small,.returnItem small{display:block;font-size:13px;color:#576d89;font-weight:500}
+.gearChoice span{display:block;font-size:13px;color:#195fbf;font-weight:650}
+.qtyStep{display:flex;align-items:center;flex-shrink:0;background:white;border:1px solid #dae4f2;border-radius:12px}
+.qtyStep button{width:38px;min-height:40px;color:#1b5fcb;background:transparent;font-size:21px;padding:0}
+.qtyStep input[type=number]{width:44px;min-height:38px;font-size:16px;text-align:center;appearance:textfield;background:white;padding:0;border:none;margin:0;font-weight:700}
+.qtyStep input::-webkit-inner-spin-button,.qtyStep input::-webkit-outer-spin-button{-webkit-appearance:none}
+.basketFoot{border-top:1px solid #e3e9f3;padding-top:12px;font-weight:750;color:#1d57b0}
+.basketFoot button{min-width:44%}
+.basketList{max-height:29dvh;overflow:auto;overflow-wrap:anywhere}
+.returnItem input{max-width:82px;flex-shrink:0}
+.loanPage .inventoryTools .blue{margin-right:auto}
+@media(max-width:550px){.loanPage .inventoryTools .blue{flex:1 0 100%}.zoneTabs button{font-size:13px}.gearChoice{padding:10px 7px;gap:6px}.qtyStep button{width:34px}.qtyStep input[type=number]{width:38px}}
+@media(max-height:460px){dialog:has(.gearPicker){overflow:auto}.gearPicker{height:360px}}
 </style>
 <link rel="stylesheet" href="home.css?v=16">
 <link rel="stylesheet" href="interface.css?v=24">
@@ -175,4 +201,4 @@ button.wkEntry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-a
 <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 .416  0 0 0 0 .757  -1.5 0 1.5 0 -.06"/>
 </filter></defs></svg>
 <header><div id=head></div></header><main id=app></main><dialog id=pop aria-labelledby="dialogTitle"></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=29"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=30"></script></html>
