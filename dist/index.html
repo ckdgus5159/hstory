@@ -143,6 +143,29 @@ button.wkEntry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-a
 .wkEntry b{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .backLink{margin:0 0 8px}
 
+.loanPage{max-width:960px;margin:auto;overflow-wrap:anywhere}
+.loanPage .row h1{margin:0}
+.stockStats,.stockGrid,.loanPicks{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stockStats{grid-template-columns:repeat(4,minmax(0,1fr));margin:20px 0}
+.stockStats .stockTile{display:grid;text-align:left;justify-content:start;gap:3px;padding:15px 18px;border:1px solid #e0e9fa;background:white;color:#445773;border-radius:18px;font-size:14px}
+.stockTile strong{font-size:26px;color:#2463dd;line-height:1.25}
+.stockTile small{font-size:14px;margin-left:4px}
+.stockTile.alert strong{color:#bd4428}
+.stockTile.alert{background:#fff3ed;border-color:#ffe6d8}
+.loanNav{background:#e4ebf6;margin-bottom:14px}
+.loanNav button.on{background:#fff;color:#1957bf;box-shadow:0 2px 6px #19377012}
+.loanPage section{margin:0}.loanPage .inventoryTools{margin:0 0 16px}
+.loanPicks{margin-bottom:16px}
+.loanPicks select{min-width:0;margin:0}
+.stockGrid article{padding:17px;border:1px solid #e0e7f1;border-radius:16px;font-size:14px;display:flex;flex-direction:column;gap:5px}
+.stockHead,.loanButtons{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stockHead h3{font-size:18px;margin:2px 0}
+.stockHead small{color:#4e6586;font-weight:650;font-size:13px}
+.loanButtons{justify-content:flex-end;margin-top:auto;padding-top:9px}
+.stockBar{background:#f18a66;border-radius:8px;overflow:hidden;display:flex;height:6px;margin:10px 0 4px}
+.stockBar i{background:#2d70ea}.stockBar i+i{background:#95b7ee}
+#placeLabel[hidden]{display:none}
+@media(max-width:640px){.stockGrid{grid-template-columns:1fr}.stockStats{grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.stockStats .stockTile{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13px}.stockTile strong{font-size:21px}.stockTile small{font-size:12px}.loanPage section{padding:12px}.stockGrid article{padding:14px}.loanPicks{gap:7px}.loanPicks select{font-size:14px;padding-left:9px}}
 </style>
 <link rel="stylesheet" href="home.css?v=16">
 <link rel="stylesheet" href="interface.css?v=24">
@@ -152,4 +175,4 @@ button.wkEntry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-a
 <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 .416  0 0 0 0 .757  -1.5 0 1.5 0 -.06"/>
 </filter></defs></svg>
 <header><div id=head></div></header><main id=app></main><dialog id=pop aria-labelledby="dialogTitle"></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=28"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=29"></script></html>

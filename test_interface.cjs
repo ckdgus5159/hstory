@@ -158,3 +158,21 @@ assert.match(picker,/조명 단속/)
  assert.doesNotMatch(pop.innerHTML,/#(79|80|81)|ignored/)`)
  console.log('PASS separate reservation number, action accounts, KST and cancellation reason')
 }
+{
+ const ui=instance()
+ ui(`page=7;user.inventory=[{room:3,place:'창고',name:'마이크',kind:'장비',qty:4,damaged:1,repair:'점검 필요'}]
+ stockData={account:user.login,rev:3,day:'2026-12-28',checks:[],held:[{idx:0,qty:1}],rows:[{idx:0,id:2,team:'본부',owner_id:'demo',qty:2,back:1,state:'out',title:'마이크',purpose:'공연',due:'2026-12-27',history:[]}]}
+ render()
+ assert.match($('head').innerHTML,/장비 현황/)
+ assert.match(app.innerHTML,/가능 2개/)
+ assert.match(app.innerHTML,/장비 추가/)
+ assert.match(app.innerHTML,/장비 점검/)
+ assert.match(app.innerHTML,/매뉴얼/)`)
+ for(const cmd of ["switchStock('all')","switchStock('loans','late')","switchStock('check','bad')"])validate(ui(cmd+';app.innerHTML'))
+ for(const cmd of ["askLoan(0)","stockCheck(0)","loanDetail(2)","processLoan(2,'loan_return')","equipmentForm(0)"])validate(ui(cmd+';pop.innerHTML'))
+ ui(`switchStock('loans','late');assert.match(app.innerHTML,/미반납 1개/);assert.match(app.innerHTML,/반납 처리/)
+ user.manager=false;render();assert.doesNotMatch(app.innerHTML,/반납 처리|장비 점검/)
+ switchStock('all');assert.match(app.innerHTML,/대여 신청/);assert.doesNotMatch(app.innerHTML,/장비 추가/)
+ user.login=null;render();assert.doesNotMatch(app.innerHTML,/마이크/);assert.match(app.innerHTML,/이용 매뉴얼/)`)
+ console.log('PASS role-based stock, custom storage, partial returns, late filters, inspection and guest manual')
+}

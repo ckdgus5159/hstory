@@ -1,6 +1,6 @@
-const paths={camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',book:'M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7h0',user:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2q0-5 8-5t8 5v2',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8',note:'M9 17V6l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0m12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',hall:'M3 3h18v18H3zM7 3q0 8-4 9 4 2 4 9M17 3q0 8 4 9-4 2-4 9M3 17h18',plus:'M5 12h14M12 5v14',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',admin:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
+const paths={crate:'M12 2 2 7v10l10 5 10-5V7L12 2ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5',camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',book:'M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7-1v1m7-7h0',user:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2q0-5 8-5t8 5v2',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8',note:'M9 17V6l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0m12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',hall:'M3 3h18v18H3zM7 3q0 8-4 9 4 2 4 9M17 3q0 8 4 9-4 2-4 9M3 17h18',plus:'M5 12h14M12 5v14',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',x:'M6 6l12 12M18 6L6 18',admin:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
 const icon=(k,n=20)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k=='logo'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
-const rooms=['보컬방','악기방','메인홀'],states=['승인 대기','예약 완료','이용 중','사용 완료','거절','취소'],pages=['홈','예약','예약 현황','매뉴얼','입·퇴실','관리자','내 정보']
+const rooms=['보컬방','악기방','메인홀'],states=['승인 대기','예약 완료','이용 중','사용 완료','거절','취소'],pages=['홈','예약','예약 현황','매뉴얼','입·퇴실','관리자','내 정보','장비 현황']
 let data=[], gear=[], teams=[], tasks=[], allowed=[], manuals=[], logs=[], user={}, now, today, start, day=0, admin=7
 const door = location.hash.match(/^#(enter|exit)=([a-f0-9]{48})$/)
 const doorLabel = door?.[1]==='enter'?'입실':'퇴실'
@@ -180,7 +180,7 @@ function checks(l,k){return '<div class=pick>'+l.map((s,i)=>`<label class="pill 
 function inventoryRows(room,adminView=false){
  return (user.inventory||[]).map((item,index)=>{
   if(item.room!==room)return ''
-  const title=esc(item.name)+(item.photo&&user.login?btn('사진','showStock('+index+')','mini link'):'')+(item.damaged?'<div class=issue>고장 '+item.damaged+'개 · '+(item.qty-item.damaged)+'개 사용 가능</div>':'')+(adminView?'<div class=muted>최근 점검 '+(item.inspected||'미등록')+' '+esc(item.repair||'')+'</div>':'')
+  const title=esc(item.name)+(item.photo&&user.login?btn('사진','showStock('+index+')','mini link'):'')+(item.damaged?'<div class=issue>고장 '+item.damaged+'개 · '+(item.qty-item.damaged)+'개 정상</div>':'')+(adminView?'<div class=muted>최근 점검 '+(item.inspected||'미등록')+' '+esc(item.repair||'')+'</div>':'')
   const description=item.spec?esc(item.spec):adminView?'모델·제원 미입력':''
   const qty='<span class="qty">'+item.qty+'개</span>'
   const actions=adminView?btn('수정','equipmentForm('+index+')','white mini'):''
@@ -206,16 +206,23 @@ function inventoryPanel(adminView=false){
 function equipmentForm(index,kind){
  const item=index<0?{room:1,name:'',qty:1,spec:'',kind}:user.inventory[index]
  const linked=Number.isInteger(item.gear)
- const locked=linked||item.kind==='악기'
+ const locked=linked
  const fields=(locked?'<p class="notice">악기방 예약 목록에 연결되는 악기입니다. 수량은 보유 수량으로 표시됩니다.</p>':'')+
- '<label>공간<select id="stockRoom" '+(locked?'disabled':'')+'>'+options(reservable,item.room)+'</select></label>'+
+ '<label>보관 장소<select id="stockRoom" onchange="togglePlace(this)" '+(locked?'disabled':'')+'>'+options(places,item.room)+'</select></label>'+
+ '<label id="placeLabel" '+(item.room===3?'':'hidden')+'>장소명<input id="stockPlace" maxlength="60" placeholder="예시) 창고 A" '+(item.room===3?'required':'disabled')+' value="'+esc(item.place||'')+'"></label>'+
  '<label>'+item.kind+' 이름<input required id="stockName" maxlength="60" placeholder="예시) 스피커" value="'+esc(item.name)+'"></label>'+
  '<label>수량 (개)<input type="number" inputmode="numeric" min="1" max="9999" step="1" id="stockQty" required value="'+item.qty+'"></label>'+
- '<label>모델 또는 제원 (선택)<input id="stockSpec" maxlength="160" placeholder="예시) 500w 액티브" value="'+esc(item.spec)+'"></label>'
+ '<label>모델 또는 제원 (선택)<input id="stockSpec" maxlength="160" placeholder="예시) 500w 액티브" value="'+esc(item.spec||'')+'"></label>'
  modal(item.kind+(index<0?' 추가':' 수정'),form(fields+stockFields(item),"saveEquipment("+index+",'"+item.kind+"')",'저장'))
 }
+function togglePlace(el){
+ const custom=el.value==='3'
+ $('placeLabel').hidden=!custom
+ $('stockPlace').disabled=!custom
+ $('stockPlace').required=custom
+}
 function saveEquipment(index,kind){
- const payload={index,kind,rev:user.inventoryRev,room:+$('stockRoom').value,name:$('stockName').value.trim(),qty:+$('stockQty').value,spec:$('stockSpec').value.trim()}
+ const payload={index,kind,place:$('stockRoom').value==='3'?$('stockPlace').value.trim():'',rev:user.inventoryRev,room:+$('stockRoom').value,name:$('stockName').value.trim(),qty:+$('stockQty').value,spec:$('stockSpec').value.trim()}
  if(!payload.name){$('err').textContent='이름을 입력해 주세요.';return}
  const file=pop.querySelector('[type=file]').files[0]
  Object.assign(payload,{damaged:+$('damaged').value,repair:$('repair').value,inspected:$('inspected').value})
@@ -356,6 +363,19 @@ async function refresh(){
  })
  if(door){renderDoor();return}
  if(!user.manager){mode='book';records=[];logs=[];beforeIds=[null];logFilter='all'}
+ if(!user.login||stockData?.account!==user.login||page!==7)stockData=null
+ if(user.login&&page===7){
+  try{
+   const loans=await api('loan_list')
+   if(loans.rev!==user.inventoryRev)throw Error('장비 정보가 변경되었습니다. 새로고침하세요.')
+   stockData={...loans,account:user.login}
+  }catch(e){
+   stockData=null
+   render()
+   app.innerHTML=box('장비 현황','<p class="notice">장비 정보를 불러오지 못했습니다.</p>'+btn('다시 불러오기','go(7)','blue'))
+   throw e
+  }
+ }
  if(!user.login){sessionStorage.removeItem('hs');logs=[]}
  doorCodes=user.manager&&page===5&&admin===6 ? await api('door_codes') : null
  if(user.manager&&page===5&&[1,7].includes(admin)){records=await allRecords();syncLogs()}
@@ -384,21 +404,22 @@ async function act(fn,success=''){
 function navigate(i){
  if(busy)return
  pop.close()
+ if(i===7){stockTab='all';stockPlace='';stockFilter='all'}
  page=i
  visit()
  if(i===1)day=0
  if(page!==4&&location.hash)history.replaceState(null,'',location.pathname)
  if(i!==1)render();else app.innerHTML='<p role=status class=loading>예약 시간을 확인하고 있습니다.</p>'
  scrollTo(0,0)
- if([0,1,2,4,5].includes(i))act(async()=>{})
+ if([0,1,2,4,5,7].includes(i))act(async()=>{})
 }
 const brandLabel='<img src="hstory.webp" width="32" height="32" alt="">H.story'
 let renderedView=''
 function render(){
  $('head').innerHTML='<button class="brand" onclick="go(0)">'+brandLabel+'</button><nav aria-label="주 메뉴">'+
- pages.slice(0,4).map((t,i)=>btn('<span class=mobile>'+icon(['home','cal','list','book'][i])+'</span>'+t,'go('+i+')',page===i?'on':'')).join('')+'</nav><div class=tools>'+
+ [0,1,2,7].map(i=>btn('<span class=mobile>'+icon(['home','cal','list'][i]||'crate')+'</span>'+pages[i],'go('+i+')',page===i?'on':'')).join('')+'</nav><div class=tools>'+
  btn(icon('qr',18)+'입·퇴실','go(4)','soft')+(user.manager?btn('관리','go(5)'):'')+btn(icon('user',21)+'<span class="accountLabel">'+(user.login?'내 정보':'로그인')+'</span>',user.login?'go(6)':'login()','accountBtn')+'</div>'
- app.innerHTML=backControl()+(!user.login&&[1,2,4,5,6].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide'))+'</div>':[home,booking,historyPage,guide,qr,manage,profile][page]())+
+ app.innerHTML=backControl()+(!user.login&&[1,2,4,5,6,7].includes(page)?'<div class=narrow>'+box(pages[page],'<p class=notice>발급받은 계정으로 로그인해 주세요.</p>'+btn('로그인','login()','blue wide')+(page===7?btn('이용 매뉴얼','go(3)','white wide'):''))+'</div>':[home,booking,historyPage,guide,qr,manage,profile,stockPage][page]())+
  '<footer>H.story　·　한국 시간 '+user.now.slice(11,16)+' 기준 '+btn('새로고침','act(async()=>{})','link')+'</footer>'
  $('head').querySelector?.('nav .on')?.setAttribute('aria-current','page')
  const view=[page,admin,user.login,mode].join('/')
@@ -677,7 +698,7 @@ function manage(){
  const sectionsHtml=[
  adminActions()+'<h3>예약 승인 대기</h3>'+(rows(x=>x.s===0&&!expired(x),'admin')||'<p class=notice>승인을 기다리는 예약이 없습니다.</p>')+'<h3>승인된 예약건 확인 및 취소</h3>'+(rows(x=>x.s===1&&!expired(x))||'<p class=notice>예정된 일정이 없습니다.</p>'),
  admin===1?recordList():'',
- admin===2?inventoryPanel(true):'',
+ admin===2?btn('장비 현황에서 등록·대여·점검 관리','go(7)','blue wide'):'',
  manuals.map((m,i)=>line(esc(m.t),esc(m.b),btn('수정','edit(1,'+i+')'))).join('')+btn('매뉴얼 작성','edit(1)','wide soft'),
  tasks.map((t,i)=>line(t,i===0?'사진 필수':'체크 필수',btn('수정','edit(2,'+i+')'))).join('')+btn('항목 추가','edit(2)','wide soft'),
  accounts(),
@@ -986,7 +1007,7 @@ function teamLabel(value){
  return !t||affiliations.includes(t)||t==='기타'||/^기타\(.+\)$/.test(t)?t:'기타('+t+')'
 }
 function route(){
- return {page,admin,mode,weekRoom,weekOffset,equipmentRoom,logFilter,query:{...query},offset,month}
+ return {page,admin,mode,weekRoom,weekOffset,equipmentRoom,stockTab,stockPlace,stockFilter,logFilter,query:{...query},offset,month}
 }
 let tracking=false,level=0
 function visit(panel=false,replace=false){
@@ -1023,15 +1044,107 @@ function connectNavigation(){
   const view=state.view
   if(!view||door)return
   if(JSON.stringify(route())===JSON.stringify(view))return
-  ;({page,admin,mode,weekRoom,weekOffset,equipmentRoom,logFilter,query,offset,month}=view)
+  ;({page,admin,mode,weekRoom,weekOffset,equipmentRoom,stockTab,stockPlace,stockFilter,logFilter,query,offset,month}=view)
   if(!user.manager){mode='book';if(page===5)page=0}
-  if(!user.login&&[1,2,4,6].includes(page))page=0
+  if(!user.login&&[1,2,4,6,7].includes(page))page=0
   if(page===1){day=0;range=[]}
   if(!user.now)return
   render()
   window.scrollTo(0,state.scroll||0)
-  if(!busy&&[1,2,4,5].includes(page))act(async()=>{})
+  if(!busy&&[1,2,4,5,7].includes(page))act(async()=>{})
  })
+}
+
+let stockData=null,stockTab='all',stockPlace='',stockFilter='all'
+const places=[...rooms,'기타 장소']
+const placeOf=item=>item.room===3?item.place:places[item.room]
+const loanNames={pending:'승인 대기',out:'대여 중',done:'반납 완료',cancelled:'신청 취소',rejected:'거절',late:'반납 지연'}
+const loanSteps={loan_request:'대여 신청',loan_approve:'승인 및 대여',loan_cancel:'신청 취소',loan_reject:'신청 거절',loan_return:'반납'}
+function loanState(l){return l.state==='out'&&l.due<stockData.day?'late':l.state}
+function stockInfo(i){
+ const item=user.inventory[i],held=stockData.held.filter(t=>t.idx===i)
+ const out=held.reduce((s,t)=>s+t.qty,0),bad=item.damaged||0
+ return {item,i,out,bad,free:item.qty-out-bad,place:placeOf(item)}
+}
+function switchStock(tab,filter='all',place=''){
+ stockTab=tab;stockFilter=filter;stockPlace=place;visit();render()
+}
+function stockPage(){
+ const mgr=user.manager
+ const top='<div class="row"><h1>장비 현황</h1>'+btn(icon('book',17)+' 매뉴얼','go(3)','white mini')+'</div>'
+ if(!stockData||stockData.account!==user.login)return top+'<p class=notice role=status>장비 현황을 불러오는 중입니다.</p>'
+ const items=user.inventory.map((_,i)=>stockInfo(i)),loans=stockData.rows
+ const sum=k=>items.reduce((s,x)=>s+x[k],0)
+ const count=k=>loans.filter(l=>loanState(l)===k).length
+ const tile=(title,n,tab,f,unit='개',warn=false)=>btn('<span>'+title+'</span><strong>'+n+'<small>'+unit+'</small></strong>',"switchStock('"+tab+"','"+f+"')",'stockTile'+(warn&&n?' alert':''))
+ const stats='<div class="stockStats">'+tile('대여 가능',sum('free'),'all','free')+tile('대여 중',sum('out'),'all','out')+
+  (mgr?tile('반납 지연',count('late'),'loans','late','건',true)+tile('승인 대기',count('pending'),'loans','pending','건'):tile('내 신청 대기',count('pending'),'loans','pending','건')+tile('내 반납 지연',count('late'),'loans','late','건',true))+'</div>'
+ const tabs={all:'보유 장비',loans:mgr?'대여 관리':'내 대여 내역',...(mgr?{check:'장비 점검'}:{})}
+ if(!tabs[stockTab]){stockTab='all';stockFilter='all'}
+ const nav='<div class="wkRooms loanNav">'+Object.entries(tabs).map(([k,v])=>btn(v,"switchStock('"+k+"')",stockTab===k?'on':'')).join('')+'</div>'
+ const filters=stockTab==='loans'?{all:'전체 내역',...loanNames}:stockTab==='check'?{all:'전체 장비',bad:'고장 있음',new:'미점검'}:{all:'전체 상태',free:'대여 가능',out:'대여 중',bad:'고장 있음'}
+ const locs=[...new Set(items.map(x=>x.place))]
+ if(!locs.includes(stockPlace))stockPlace=''
+ const picks='<div class="loanPicks"><select aria-label="보관 장소" onchange="switchStock(stockTab,stockFilter,this.value)"><option value="">모든 장소</option>'+locs.map(p=>'<option value="'+esc(p)+'" '+(p===stockPlace?'selected':'')+'>'+esc(p)+'</option>').join('')+'</select><select aria-label="장비 및 대여 상태" onchange="switchStock(stockTab,this.value,stockPlace)">'+Object.entries(filters).map(([k,v])=>'<option value="'+k+'" '+(k===stockFilter?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
+ const match=x=>!stockPlace||x.place===stockPlace
+ const content=stockTab==='loans'?loans.filter(l=>match(items[l.idx])&&(stockFilter==='all'||loanState(l)===stockFilter||stockFilter==='out'&&l.state==='out')).map(loanRow).join(''):
+ items.filter(x=>match(x)&&(stockFilter==='all'||(stockFilter==='new'?!x.item.inspected:x[stockFilter]>0))).map(stockCard).join('')
+ const tools=mgr&&stockTab==='all'?'<div class="inventoryTools">'+btn('+ 악기 추가',"equipmentForm(-1,'악기')",'white mini')+btn('+ 장비 추가',"equipmentForm(-1,'장비')",'blue mini')+'</div>':''
+ return '<div class="loanPage">'+top+stats+nav+'<section>'+picks+tools+'<div class="stockGrid">'+(content||'<p class="notice">해당하는 내역이 없습니다.</p>')+'</div></section></div>'
+}
+function stockCard(x){
+ const {item,i,out,bad,free,place}=x,check=stockTab==='check'
+ const title='<div class="stockHead"><div><small>'+esc(place)+'</small><h3>'+esc(item.name)+'</h3></div>'+pill(check?(bad?'고장 '+bad+'개':item.inspected?'점검 완료':'미점검'):free?'가능 '+free+'개':'대여 불가',check?(bad?'orange':item.inspected?'green':'gray'):free?'green':'gray')+'</div>'
+ const actions=(item.photo?btn('사진','showStock('+i+')','mini link'):'')+(user.manager?btn('수정','equipmentForm('+i+')','white mini'):'')+
+ (check?btn('점검 기록','stockCheck('+i+')','blue mini'):free?btn('대여 신청','askLoan('+i+')','soft mini'):'')
+ return '<article>'+title+'<div class="muted">'+esc(item.spec||item.kind)+'</div><div class="stockBar"><i style="width:'+100*free/item.qty+'%"></i><i style="width:'+100*out/item.qty+'%"></i></div><div>전체 '+item.qty+' · 대여 중 '+out+' · 고장 '+bad+'</div>'+
+ (check?'<p>최근 점검 '+esc(item.inspected||'없음')+'<br>'+esc(item.repair||'')+'</p>':'')+'<div class="loanButtons">'+actions+'</div></article>'
+}
+function loanRow(l){
+ const k=loanState(l),active=l.state==='out',item=user.inventory[l.idx]
+ return '<article><div class="stockHead"><div><small>'+esc(placeOf(item))+'</small><h3>'+esc(l.title)+' '+l.qty+'개</h3></div>'+pill(loanNames[k],k==='late'||k==='pending'?'orange':k==='out'?'green':'gray')+'</div>'+
+ (user.manager?'<b>'+esc(teamLabel(l.team))+' · '+esc(l.owner_id)+'</b>':'')+'<div class="muted">반납 예정일 '+esc(l.due)+'</div>'+
+ (active?'<b class="'+(k==='late'?'issue':'')+'">미반납 '+(l.qty-l.back)+'개</b> · 반납 '+l.back+'개':'')+
+ '<div class="loanButtons">'+btn(user.manager&&l.state==='pending'?'신청 검토':'상세 보기','loanDetail('+l.id+')','white mini')+(user.manager&&active?btn('반납 처리',"processLoan("+l.id+",'loan_return')",'blue mini'):'')+'</div></article>'
+}
+function loanDetail(id){
+ const l=stockData.rows.find(t=>t.id===id),open=l.state==='pending'
+ const action=(label,op,style)=>btn(label,"processLoan("+id+",'"+op+"')",style)
+ const actions=open?(user.manager?action('거절','loan_reject','white')+action('승인 및 대여','loan_approve','blue'):action('신청 취소','loan_cancel','white')):user.manager&&l.state==='out'?action('반납 처리','loan_return','blue'):''
+ modal('대여 상세',line(esc(l.title)+' '+l.qty+'개',esc(teamLabel(l.team))+' · '+esc(l.owner_id),pill(loanNames[loanState(l)]))+
+ line('반납 예정일 '+l.due,'반납 '+l.back+'개 · '+esc(l.purpose))+
+ l.history.map(e=>line(loanSteps[e.op]+(e.op==='loan_return'?' '+e.qty+'개':''),recordTime(e.at)+(user.manager?' · '+esc(e.login):'')+(e.note&&e.op!=='loan_request'?'<br>'+esc(e.note):''))).join('')+'<div class="loanButtons">'+actions+'</div>')
+}
+function loanForm(title,body,op,params,label){
+ modal(title,form(body,'submitLoan(this)',label))
+ const el=pop.querySelector('form')
+ if(el)el.loanData={op,params}
+}
+function submitLoan(f){
+ const {op,params}=f.loanData
+ const p={...params,...Object.fromEntries(new FormData(f))}
+ act(()=>api(op,p),'저장했습니다.')
+}
+function quantityField(label,max,value,min=1){
+ return '<label>'+label+'<input required type=number name=qty inputmode=numeric min="'+min+'" max="'+max+'" value="'+value+'"></label>'
+}
+function loanMemo(label,required=false){
+ return '<label>'+label+'<textarea name=note maxlength=400 '+(required?'required':'')+'></textarea></label>'
+}
+function askLoan(i){
+ const {item,free,place}=stockInfo(i)
+ loanForm('대여 신청',line(esc(item.name),esc(place)+' · '+free+'개 가능')+'<p class=notice>승인 즉시 대여가 시작됩니다. 반납일을 포함해 신청하세요.</p>'+
+ quantityField('신청 수량',free,1)+'<label>반납 예정일<input type=date required name=due min="'+stockData.day+'"></label>'+loanMemo('사용 목적 및 사용 장소',true),'loan_request',{idx:i,rev:stockData.rev},'신청하기')
+}
+function processLoan(id,op){
+ const l=stockData.rows.find(t=>t.id===id),n=l.qty-l.back
+ const body=op==='loan_return'?quantityField('이번에 반납하는 수량',n,n)+loanMemo('상태 및 특이사항 (선택)'):op==='loan_approve'?'<p class=notice>승인 즉시 대여 중으로 변경됩니다.</p>':loanMemo('사유',true)
+ loanForm(loanSteps[op],line(esc(l.title)+' '+n+'개',esc(l.owner_id)+' · 반납 예정일 '+l.due)+body,op,{id,previous:l.back},loanSteps[op])
+}
+function stockCheck(i){
+ const {item,bad,out}=stockInfo(i)
+ const past=stockData.checks.filter(c=>c.idx===i).map(c=>line(recordTime(c.checked)+' · '+esc(c.inspector),'고장 '+c.damaged+'개 · '+esc(c.memo||'메모 없음'))).join('')
+ loanForm('장비 점검',line(esc(item.name),'보관 중 '+(item.qty-out)+'개 · 대여 중 '+out+'개')+quantityField('점검 후 전체 고장 수량',item.qty-out,bad,0)+loanMemo('점검 결과 및 조치 내용')+(past?'<details><summary>지난 점검 기록</summary>'+past+'</details>':''),'loan_check',{idx:i,rev:stockData.rev},'오늘 점검 저장')
 }
 
 async function boot(){
@@ -1042,4 +1155,4 @@ async function boot(){
 }
 if(typeof history!=='undefined'&&history.pushState)connectNavigation()
 boot()
-setInterval(()=>{if(!completed&&user.now&&!busy&&!pop.open&&[0,2,4].includes(page)&&!document.hidden)act(async()=>{})},60000)
+setInterval(()=>{if(!completed&&user.now&&!busy&&!pop.open&&[0,2,4,7].includes(page)&&!document.hidden)act(async()=>{})},60000)
