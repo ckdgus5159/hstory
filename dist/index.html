@@ -242,6 +242,19 @@ dialog:has(.gearPicker){width:min(580px,96vw);overflow:hidden}
 .unitGrid,.balanceHints{grid-column:1/-1}.unitGrid{grid-template-columns:repeat(auto-fill,12px);max-height:87px}.unitGrid .unit{width:12px;height:12px}
 .balanceMore{padding:11px}.balanceMore th,.balanceMore td{font-size:13px}
 }
+
+.stockControls,.stockSort,.orderLine,.orderSave{display:flex;align-items:center;gap:8px}
+.stockControls{margin-bottom:15px;flex-wrap:wrap}.stockControls .loanPicks{margin:0;flex:2 1 280px;gap:8px}
+.stockSort{min-width:0;flex:1 1 225px}.stockSort select{min-width:0;flex:1;margin:0;font-size:14px}
+.stockSort button{white-space:nowrap;min-height:42px}
+.balanceTools{grid-template-columns:minmax(120px,1fr) minmax(225px,1.6fr) 1.4fr;align-items:center}
+.orderLine{padding:9px 0;border-bottom:1px solid #e4ebf5;cursor:grab;overflow-wrap:anywhere}
+.orderLine>span{font-variant-numeric:tabular-nums;color:#62728b;min-width:25px;text-align:center}
+.orderLine>div{flex:1}.orderLine small{display:block;color:#62728b}
+.orderLine button{font-size:19px;width:40px;height:40px;padding:0}.orderLine button:disabled{opacity:.32}
+#sortRows{max-height:52dvh;overflow:auto;overscroll-behavior:contain}
+.orderSave{justify-content:space-between;margin-top:16px}
+@media(max-width:650px){.balanceTools{grid-template-columns:1fr 1fr}.balanceTools .stockSort{grid-column:1/-1;grid-row:2}.balanceTools input{grid-row:1;grid-column:2}.stockControls>.stockSort{flex-basis:100%}}
 </style>
 <link rel="stylesheet" href="home.css?v=16">
 <link rel="stylesheet" href="interface.css?v=24">
@@ -251,4 +264,4 @@ dialog:has(.gearPicker){width:min(580px,96vw);overflow:hidden}
 <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 .416  0 0 0 0 .757  -1.5 0 1.5 0 -.06"/>
 </filter></defs></svg>
 <header><div id=head></div></header><main id=app></main><dialog id=pop aria-labelledby="dialogTitle"></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=32"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=33"></script></html>

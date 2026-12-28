@@ -233,3 +233,23 @@ assert.match(picker,/조명 단속/)
  user.manager=false;switchStock('balance');assert.doesNotMatch(app.innerHTML,/재고 현황|점검 기록/)`)
  console.log('PASS stock units, same-day totals, projections, exclusions, filters and permissions')
 }
+{
+ const ui=instance()
+ ui(`const cache=new Map();globalThis.localStorage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)}
+ page=7; user.inventory=[{name:'케이블',room:1,qty:4},{name:'마이크',room:0,qty:2},{name:'스피커',room:3,place:'지하창고',qty:8,damaged:1}]
+ stockData={account:user.login,day:'2026-12-28',held:[{idx:2,qty:1,due:'2026-12-30'}],rows:[{id:1,idx:2,qty:1,back:0,state:'out',due:'2026-12-30',owner_id:'demo',team:'본부',title:'스피커',history:[]}],checks:[]}
+ switchStock('all')
+ const sortFixture=user.inventory.map((_,i)=>stockInfo(i))
+ assert.equal(sortedEquipment(sortFixture,'low')[0].i,1)
+ assert.equal(sortedEquipment(sortFixture,'soon')[0].i,2)
+ assert.equal(sortedEquipment(sortFixture,'qty')[0].i,2)
+ editOrder();moveOrder(2,0);saveOrder()
+ assert.equal(sortedEquipment(sortFixture,stockSort)[0].i,2)
+ assert.equal(user.inventory[0].name,'케이블')
+ assert.equal(stockInfo(2).free,6)
+ assert.equal(getLoan(1).idx,2)
+ user.login='new';loadSort();assert.equal(stockSort,'default');user.login='demo';loadSort();assert.equal(balanceSort,'manual');assert.equal(gearOrder[0],2)
+ loanSort='due';assert.equal(sortedLoans([{id:1,state:'out',due:'2026-12-28'},{id:2,state:'out',due:'2026-12-31'}])[0].id,1)`)
+ validate(ui("$('sortRows').innerHTML"))
+ console.log('PASS equipment order, loan linkage, account isolation and due date')
+}
