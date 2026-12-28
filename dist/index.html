@@ -201,6 +201,47 @@ dialog:has(.gearPicker){width:min(580px,96vw);overflow:hidden}
 .stockGrid .loanBlock.loan-late{--tone:#e34539;--tint:#ffebe8;--label:#a12c24}
 .stockGrid .loanBlock .stockHead .pill{background:var(--tint);color:var(--label)}
 .loanPage .returnQueue{background:#eee6ff;color:#60339f;margin:0 0 14px;border:1px solid #dbcaff}
+.balancePanel{--available:#2869ec;--soon:rgb(40 105 236 / 30%);--later:#dce3ed;--review:#9169ce;--late:#e55545;--fault:#56657b}
+.balanceTools{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px}
+.balanceTools>*{min-width:0;margin:0}
+.balanceTotals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f1f6ff;margin:16px 0;padding:15px 0;border-radius:16px;color:#49617c;font-size:14px;font-weight:600;text-align:center}
+.balanceTotals>div+div{border-left:1px solid #dce6f6}
+.balanceTotals strong{display:block;color:#172945;font-size:25px;line-height:1.3;margin-top:3px;font-variant-numeric:tabular-nums}
+.balanceTotals div:nth-child(2) strong,.balanceNum b{color:#155cc9}
+.balanceTotals small{font-size:13px;margin-left:2px}
+.balanceKey,.balanceKey span,.balanceLegend,.balanceHints{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.balanceKey{gap:7px 15px;color:#495e78;font-size:13px;margin:15px 0}
+.unit{display:block;width:14px;height:14px;border-radius:3px}
+.balanceKey .unit{width:11px;height:11px}
+.u-free{background:var(--available)}.u-next{background:var(--soon)}.u-later{background:var(--later)}.u-review{background:var(--review)}.u-late{background:var(--late)}.u-fault{background:var(--fault)}
+.balanceLegend{justify-content:space-between;font-size:12px;color:#596d88;padding:9px 25px 9px 0}
+.balanceRow{border-top:1px solid #e6ecf4}
+.balanceRow summary:after{display:none}.balanceRow summary{background:white;color:#172945;margin:0;border-radius:0;display:grid;grid-template-columns:minmax(105px,23%) minmax(0,1fr) auto 16px;align-items:center;gap:5px 12px;padding:13px 0;cursor:pointer;list-style:none}
+.balanceRow summary::-webkit-details-marker{display:none}
+.balanceName{font-weight:700;overflow-wrap:anywhere}
+.balanceName small{display:block;font-size:12px;color:#526681;font-weight:500}
+.balanceNum{font-size:14px;color:#5d718b;font-variant-numeric:tabular-nums}
+.balanceNum b{font-size:18px}.balanceNum b.issue,.flag-late{color:#be392b}
+.balanceArrow{font-size:20px;line-height:1;color:#60738d;text-align:center}
+.balanceRow[open] .balanceArrow{transform:rotate(180deg)}
+.unitGrid{display:grid;grid-template-columns:repeat(auto-fill,14px);gap:3px;max-height:99px;overflow:auto}
+.balanceHints{grid-column:2/-1;font-size:13px;gap:4px 14px;font-weight:600}
+.nextHint{color:#265eb4}.flag-review{color:#7241ac}.flag-fault{color:#435470}
+.balanceMore{margin-top:5px;padding:14px 16px;margin:0 0 14px;background:#f6f9fe;border-radius:12px;font-size:14px}
+.balanceMore small{display:block;color:#536983;margin-top:7px;font-size:12px}
+.balanceMore table{width:100%;min-width:0;border-collapse:collapse;margin:8px 0}
+.balanceMore th,.balanceMore td{padding:6px 0;font-size:14px;text-align:right;border-bottom:1px solid #e2eaf4}
+.balanceMore th:first-child,.balanceMore td:first-child{text-align:left}
+.balanceMore td:last-child{font-weight:700;color:#145ac2}
+@media(max-width:650px){
+.balanceTools{grid-template-columns:1fr 1fr;gap:7px}.balanceTools input{grid-column:1/-1}.balanceTools select{font-size:14px;padding-left:10px}
+.balanceTotals{font-size:12px;padding:11px 0;margin:12px 0}.balanceTotals strong{font-size:20px}.balanceTotals small{font-size:11px}
+.balanceKey{font-size:12px;gap:5px 12px;margin:10px 0}
+.balanceRow summary{grid-template-columns:minmax(0,1fr) auto 16px;gap:6px 8px;padding:11px 0}
+.balanceNum{grid-column:2;grid-row:1}.balanceArrow{grid-column:3;grid-row:1}
+.unitGrid,.balanceHints{grid-column:1/-1}.unitGrid{grid-template-columns:repeat(auto-fill,12px);max-height:87px}.unitGrid .unit{width:12px;height:12px}
+.balanceMore{padding:11px}.balanceMore th,.balanceMore td{font-size:13px}
+}
 </style>
 <link rel="stylesheet" href="home.css?v=16">
 <link rel="stylesheet" href="interface.css?v=24">
@@ -210,4 +251,4 @@ dialog:has(.gearPicker){width:min(580px,96vw);overflow:hidden}
 <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 .416  0 0 0 0 .757  -1.5 0 1.5 0 -.06"/>
 </filter></defs></svg>
 <header><div id=head></div></header><main id=app></main><dialog id=pop aria-labelledby="dialogTitle"></dialog>
-<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=31"></script></html>
+<div role="status" id="msg"></div><script src="qr.js"></script><script src="app.js?v=32"></script></html>
