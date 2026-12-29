@@ -185,7 +185,7 @@ function equipmentForm(index,kind){
   btn('장소 이동',"stockAction("+index+",'stock_move')",'soft mini')+
   btn('삭제',"stockAction("+index+",'stock_archive')",'white mini stockDelete')+'</div>':''
  const fields=
- '<label>보관 장소<select id="stockZone" onchange="togglePlace(this)" '+(locked?'disabled':'')+'>'+options(places,places.indexOf(placeOf(item)))+'</select></label>'+
+ '<label>보관 장소<select id="stockZone" onchange="togglePlace(this)" '+(locked?'disabled':'')+'>'+orderedPlaces.map(t=>'<option value="'+places.indexOf(t)+'" '+(placeOf(item)===t?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
  '<label id="placeLabel" '+(item.room===3?'hidden':'')+'>연습실 내부 위치<select id="stockRoom" '+(locked?'disabled':'')+'>'+options(rooms,item.room===3?1:item.room)+'</select></label>'+
  '<label>'+item.kind+' 이름<input required id="stockName" maxlength="60" placeholder="예시) 스피커" value="'+esc(item.name)+'"></label>'+
  '<label>수량 (개)<input type="number" inputmode="numeric" min="1" max="9999" step="1" id="stockQty" required value="'+item.qty+'"></label>'+
@@ -389,7 +389,7 @@ async function act(fn,success=''){
 function navigate(i,tab='all'){
  if(busy)return
  pop.close()
- if(i===7){balanceQuery='';stockTab=tab;stockPlace='';stockFilter='all'}
+ if(i===7){balanceQuery='';stockTab=tab;stockPlace=tab==='all'?defaultPlace:'';stockFilter='all'}
  page=i
  visit()
  if(i===1)day=0
@@ -1055,15 +1055,19 @@ function connectNavigation(){
  })
 }
 
-let homeLoanError=false,stockData=null,stockTab='all',stockPlace='',stockFilter='all'
 const places=['연습실','지하창고','3층사물함']
+// Storage codes are stable. Display order is independent of numeric form values.
+const orderedPlaces=[places[1],places[0],places[2]]
+const defaultPlace=orderedPlaces[0]
+const placeOptions=[...orderedPlaces.map(t=>[t,t]),['','전체 공간']]
+let homeLoanError=false,stockData=null,stockTab='all',stockPlace=defaultPlace,stockFilter='all'
 const placeOf=item=>item.room===3?item.place:places[0]
 const locationText=item=>item.room===3?item.place:'연습실 · '+rooms[item.room]
 const loanNames={pending:'승인 대기',out:'대여 중',partial:'부분 반납',verifying:'반납 확인 대기',done:'반납 완료',cancelled:'신청 취소',rejected:'거절',late:'반납 지연'}
 const loanSteps={loan_request:'대여 신청',loan_approve:'승인 및 대여',loan_cancel:'신청 취소',loan_reject:'신청 거절',loan_return:'반납',loan_receive:'반납 등록',loan_confirm:'반납 확인 완료',loan_decline:'반납 반려'}
 function lateRemainder(l){return l.state==='out'&&l.due<stockData.day&&l.qty>l.back+l.awaiting}
 function loanState(l){return l.awaiting?'verifying':l.state!=='out'?l.state:l.due<stockData.day?'late':l.back?'partial':'out'}
-const stockLocations=[...rooms.map(r=>'연습실 · '+r),...places.slice(1)]
+const stockLocations=orderedPlaces.flatMap(t=>t===places[0]?rooms.map(r=>'연습실 · '+r):[t])
 const stockActions={stock_move:'장소 이동',stock_archive:'삭제',stock_restore:'복구'}
 function stockAction(i,op){
  if(!user.manager)return
@@ -1247,7 +1251,7 @@ function balanceRows(){
 }
 function balancePanel(){
  const pick=(label,fn,list,value)=>'<select aria-label="'+label+'" onchange="'+fn+';refreshBalance()">'+list.map(([k,t])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+t+'</option>').join('')+'</select>'
- return '<section class="balancePanel"><div class="balanceTools">'+pick('보관 장소','stockPlace=this.value',[['','전체 장소'],...places.map(t=>[t,t])],stockPlace)+sortControl()+'<input aria-label="장비명 검색" type="search" placeholder="장비명 검색" value="'+esc(balanceQuery)+'" oninput="balanceQuery=this.value;refreshBalance()"></div><div id="balanceList">'+balanceRows()+'</div></section>'
+ return '<section class="balancePanel"><div class="balanceTools">'+pick('보관 장소','stockPlace=this.value',placeOptions,stockPlace)+sortControl()+'<input aria-label="장비명 검색" type="search" placeholder="장비명 검색" value="'+esc(balanceQuery)+'" oninput="balanceQuery=this.value;refreshBalance()"></div><div id="balanceList">'+balanceRows()+'</div></section>'
 }
 function refreshBalance(){
  const stats=$('balanceAlerts')
@@ -1267,12 +1271,11 @@ function stockPage(){
  const tabs={all:'보유 장비',loans:mgr?'대여 관리':'내 대여 내역',...(mgr?{balance:'재고 현황'}:{})}
  if(!tabs[stockTab]){stockTab='all';stockFilter='all'}
  const stats=alertCards(items,loans)
- const nav='<div class="wkRooms loanNav">'+Object.entries(tabs).map(([k,v])=>btn(v,"switchStock('"+k+"')",stockTab===k?'on':'')).join('')+'</div>'
+ const nav='<div class="wkRooms loanNav">'+Object.entries(tabs).map(([k,v])=>btn(v,"switchStock('"+k+"','all',stockPlace)",stockTab===k?'on':'')).join('')+'</div>'
  if(stockTab==='balance'&&mgr)return '<div class="loanPage">'+top+'<div id="balanceAlerts">'+stats+'</div>'+nav+balancePanel()+'</div>'
  const filters=stockTab==='loans'?{all:'전체 내역',today:'오늘 반납 예정',...loanNames}:{all:'전체 상태',free:'대여 가능',out:'대여 중',bad:'고장 있음',...(mgr?{new:'미점검'}:{})}
- const locs=places
- if(!locs.includes(stockPlace))stockPlace=''
- const picks='<div class="loanPicks"><select aria-label="보관 장소" onchange="switchStock(stockTab,stockFilter,this.value)"><option value="">모든 장소</option>'+locs.map(p=>'<option value="'+esc(p)+'" '+(p===stockPlace?'selected':'')+'>'+esc(p)+'</option>').join('')+'</select><select aria-label="장비 및 대여 상태" onchange="switchStock(stockTab,this.value,stockPlace)">'+Object.entries(filters).map(([k,v])=>'<option value="'+k+'" '+(k===stockFilter?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
+ if(!placeOptions.some(([p])=>p===stockPlace))stockPlace=defaultPlace
+ const picks='<div class="loanPicks"><select aria-label="보관 장소" onchange="switchStock(stockTab,stockFilter,this.value)">'+placeOptions.map(([p,title])=>'<option value="'+esc(p)+'" '+(p===stockPlace?'selected':'')+'>'+esc(title)+'</option>').join('')+'</select><select aria-label="장비 및 대여 상태" onchange="switchStock(stockTab,this.value,stockPlace)">'+Object.entries(filters).map(([k,v])=>'<option value="'+k+'" '+(k===stockFilter?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
  const match=x=>!stockPlace||x.place===stockPlace
  const content=stockTab==='loans'?sortedLoans(loans).filter(l=>l.items.some(r=>(!stockPlace||(r.original_location?r.original_location.split(' · ')[0]:placeOf(user.inventory[r.idx]))===stockPlace))&&matchesLoan(l,stockFilter)).map(loanRow).join(''):
  sortedEquipment(items,stockSort).filter(x=>match(x)&&(stockFilter==='all'||(stockFilter==='new'?!x.item.inspected:x[stockFilter]>0))).map(stockCard).join('')
@@ -1404,11 +1407,11 @@ function basketText(){
  return rows.length+'종 · 총 '+rows.reduce((s,t)=>s+t.qty,0)+'개'
 }
 function showPicker(){
- modal('대여 장비 선택','<div class="gearPicker"><input type=search aria-label="장비 검색" placeholder="장비명 또는 모델 검색" value="'+esc(basket.search)+'" oninput="basket.search=this.value;paintGear()"><div class="zoneTabs">'+['',...places].map((z,i)=>btn(z||'전체','pickZone('+i+')',basket.zone===z?'on':'')).join('')+'</div><div id="gearChoices"></div><div class="basketFoot"><span id="basketSummary" aria-live="polite"></span><button type=button id="basketNext" class="blue" onclick="reviewBasket()">선택 확인</button></div></div>')
+ modal('대여 장비 선택','<div class="gearPicker"><input type=search aria-label="장비 검색" placeholder="장비명 또는 모델 검색" value="'+esc(basket.search)+'" oninput="basket.search=this.value;paintGear()"><div class="zoneTabs">'+placeOptions.map(([z,title],i)=>btn(title,'pickZone('+i+')',basket.zone===z?'on':'')).join('')+'</div><div id="gearChoices"></div><div class="basketFoot"><span id="basketSummary" aria-live="polite"></span><button type=button id="basketNext" class="blue" onclick="reviewBasket()">선택 확인</button></div></div>')
  paintGear()
 }
 function pickZone(i){
- basket.zone=['',...places][i]
+ basket.zone=placeOptions[i][0]
  pop.querySelectorAll?.('.zoneTabs button').forEach((el,j)=>el.classList.toggle('on',i===j))
  $('gearChoices').scrollTop=0
  paintGear()
@@ -1416,7 +1419,7 @@ function pickZone(i){
 function paintGear(){
  const query=basket.search.trim().toLowerCase()
  const list=activeStock().filter(x=>(!basket.zone||basket.zone===x.place)&&[x.item.name,x.item.spec,locationText(x.item)].join(' ').toLowerCase().includes(query))
- $('gearChoices').innerHTML=places.map(z=>{
+ $('gearChoices').innerHTML=orderedPlaces.map(z=>{
   const group=sortedEquipment(list.filter(x=>x.place===z),stockSort)
   if(!group.length)return ''
   return '<h3>'+z+' <small>'+group.length+'종</small></h3>'+group.map(({item,i,free})=>{
