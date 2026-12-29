@@ -274,3 +274,29 @@ assert.match(picker,/조명 단속/)
  validate(ui("user.login='demo';user.manager=true;homeLoans()"))
  console.log('PASS simplified sorting and role-aware grouped home loans')
 }
+{
+ const ui=instance()
+ ui(`page=7;user.inventoryRev=8
+ user.inventory=[{name:'옛 악기',room:1,gear:0,qty:4,archived:true},{name:'현 악기',room:1,gear:1,qty:5,damaged:1,kind:'악기'}]
+ stockData={account:user.login,day:'2026-12-29',held:[],rows:[],checks:[]}
+ switchStock('all')
+ assert.match(app.innerHTML,/장소 이동/)
+ assert.match(app.innerHTML,/삭제 목록/)
+ assert.doesNotMatch(app.innerHTML,/옛 악기/)
+ assert.equal(activeStock()[0].i,1)
+ assert.match(checks(['옛 악기','현 악기'],'eq'),/현 악기/)
+ assert.doesNotMatch(checks(['옛 악기','현 악기'],'eq'),/옛 악기/)
+ assert.doesNotMatch(balanceRows(),/옛 악기/)
+ stockAction(1,'stock_move')
+ assert.match(pop.innerHTML,/이동 수량/)
+ assert.match(pop.innerHTML,/지하창고/)
+ assert.doesNotMatch(pop.innerHTML,/<option>연습실 · 악기방/)
+ stockAction(1,'stock_archive')
+ assert.match(pop.innerHTML,/삭제 사유/)
+ archivedItems()
+ assert.match(pop.innerHTML,/옛 악기/)
+ assert.match(pop.innerHTML,/복구/)`)
+ for(const cmd of ["stockAction(1,'stock_move')","stockAction(1,'stock_archive')","archivedItems()","stockAction(0,'stock_restore')"])validate(ui(cmd+';pop.innerHTML'))
+ ui(`user.manager=false;render();assert.doesNotMatch(app.innerHTML,/장소 이동|삭제 목록|변경 이력/)`)
+ console.log('PASS inventory movement, archive, restore, roles and stable indices')
+}

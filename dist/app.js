@@ -176,13 +176,12 @@ function weekSchedule(){
 }
 
 function people(i){let x=data[i];modal('이용 인원 변경',line(name(x),time(x))+form(x.p.map((p,j)=>'<label><input type=checkbox name=person checked value="'+j+'"> '+p+'</label>').join('')+'<label>합류자 추가</label><input id=joiner placeholder="이름을 쉼표로 구분"><label>변경 처리자</label><input id=writer required pattern=".*\\S.*"><small>퇴실한 사람은 체크를 해제하세요.</small>','savePeople('+i+',this)','변경 저장'))}
-function checks(l,k){return '<div class=pick>'+l.map((s,i)=>`<label class="pill gray"><input type=checkbox name=${k} value="${i}" ${k=='roomId'&&i==1?'onchange="instruments.hidden=!this.checked"':''}> ${s}</label>`).join('')+'</div>'}
+function checks(l,k){return '<div class=pick>'+l.map((s,i)=>k==='eq'&&!user.inventory.some(x=>!x.archived&&x.room===1&&x.gear===i)?'':`<label class="pill gray"><input type=checkbox name=${k} value="${i}" ${k=='roomId'&&i==1?'onchange="instruments.hidden=!this.checked"':''}> ${s}</label>`).join('')+'</div>'}
 function equipmentForm(index,kind){
  const external=places.indexOf(stockPlace)>0
  const item=index<0?{room:external?3:1,place:external?stockPlace:'',name:'',qty:1,spec:'',kind}:user.inventory[index]
- const linked=Number.isInteger(item.gear)
- const locked=linked
- const fields=(locked?'<p class="notice">악기방 예약 목록에 연결되는 악기입니다. 수량은 보유 수량으로 표시됩니다.</p>':'')+
+ const locked=index>=0
+ const fields=(locked?'<p class="notice">보관 장소는 장비 카드의 ‘장소 이동’에서 변경할 수 있습니다.</p>':'')+
  '<label>보관 장소<select id="stockZone" onchange="togglePlace(this)" '+(locked?'disabled':'')+'>'+options(places,places.indexOf(placeOf(item)))+'</select></label>'+
  '<label id="placeLabel" '+(item.room===3?'hidden':'')+'>연습실 내부 위치<select id="stockRoom" '+(locked?'disabled':'')+'>'+options(rooms,item.room===3?1:item.room)+'</select></label>'+
  '<label>'+item.kind+' 이름<input required id="stockName" maxlength="60" placeholder="예시) 스피커" value="'+esc(item.name)+'"></label>'+
@@ -203,7 +202,7 @@ function saveEquipment(index,kind){
 }
 function guideEquipment(i){
  if(i===2)return '공용 이동 공간 · 입실과 퇴실 때 함께 점검'
- return (user.inventory||[]).filter(x=>x.room===i).map(x=>esc(x.name)+' '+x.qty+'개'+(x.spec?' ('+esc(x.spec)+')':'')).concat('에어컨').join(' · ')
+ return (user.inventory||[]).filter(x=>!x.archived&&x.room===i).map(x=>esc(x.name)+' '+x.qty+'개'+(x.spec?' ('+esc(x.spec)+')':'')).concat('에어컨').join(' · ')
 }
 function guide(){return pageIntro('이용 매뉴얼','공간별 장비와 퇴실 점검 항목을 확인하세요.','guide')+rooms.map((t,i)=>box(t,line(guideEquipment(i),'','',ico(i))+manuals.filter(m=>m.i==i).map(m=>line(esc(m.t),esc(m.b))).join('')+'<details style="margin-top:14px"><summary>퇴실 체크리스트</summary>'+tasks.filter((t,k)=>includeTask(i,k,true,t)).join(' · ')+'</details>')).join('')}
 let range=[],mode='book'
@@ -1061,6 +1060,43 @@ const loanNames={pending:'승인 대기',out:'대여 중',partial:'부분 반납
 const loanSteps={loan_request:'대여 신청',loan_approve:'승인 및 대여',loan_cancel:'신청 취소',loan_reject:'신청 거절',loan_return:'반납',loan_receive:'반납 등록',loan_confirm:'반납 확인 완료',loan_decline:'반납 반려'}
 function lateRemainder(l){return l.state==='out'&&l.due<stockData.day&&l.qty>l.back+l.awaiting}
 function loanState(l){return l.awaiting?'verifying':l.state!=='out'?l.state:l.due<stockData.day?'late':l.back?'partial':'out'}
+const stockLocations=[...rooms.map(r=>'연습실 · '+r),...places.slice(1)]
+const stockActions={stock_move:'장소 이동',stock_archive:'삭제',stock_restore:'복구'}
+function stockAction(i,op){
+ if(!user.manager)return
+ const item=user.inventory[i],from=locationText(item),bad=item.damaged||0
+ const subject=line(esc(item.name),esc(from)+' · 전체 '+item.qty+'개'+(bad?' · 고장 '+bad+'개':''))
+ let fields=''
+ if(op==='stock_move'){
+  fields='<label>이동할 장소<select name="target" required><option value="">장소 선택</option>'+
+   stockLocations.filter(place=>place!==from).map(place=>'<option>'+esc(place)+'</option>').join('')+'</select></label>'+
+   quantityField('이동 수량',item.qty,item.qty)+
+   (bad?quantityField('이동 수량 중 고장 수량',bad,bad,0):'')+
+   '<p class="muted">일부만 옮기면 도착지에 별도 항목으로 등록됩니다. 전체 이동 시 고장 장비도 함께 이동합니다.</p>'
+ }else if(op==='stock_archive'){
+  fields='<p class="notice">목록과 대여 신청에서 제외됩니다. 기존 이력은 유지되며 삭제 목록에서 복구할 수 있습니다.</p>'
+ }else fields='<p class="notice">삭제 전 장소와 수량으로 복구합니다.</p>'
+ const label=stockActions[op]
+ loanForm(label,subject+fields+loanMemo(op==='stock_archive'?'삭제 사유':'메모 (선택)',op==='stock_archive'),op,{index:i,rev:user.inventoryRev},label)
+ if(op==='stock_archive')pop.classList.add('destructive')
+}
+function archivedItems(){
+ if(!user.manager)return
+ const rows=user.inventory.map((x,i)=>x.archived?line(esc(x.name)+' · '+x.qty+'개',esc(locationText(x)),btn('복구',"stockAction("+i+",'stock_restore')",'soft mini')):'').join('')
+ modal('삭제 목록',rows||'<p class="notice">삭제한 장비가 없습니다.</p>')
+}
+async function stockHistory(){
+ if(!user.manager)return
+ modal('장비 변경 이력','<p id="stockHistoryList" role="status">이력을 불러오는 중입니다.</p>')
+ const host=$('stockHistoryList')
+ try{
+  const {events}=await api('stock_history')
+  host.outerHTML=events.map(e=>line(esc(e.title)+' · '+e.qty+'개'+(e.damaged?' (고장 '+e.damaged+'개)':''),
+   esc(e.origin)+(e.action==='stock_move'?' → '+esc(e.target):'')+'<br>'+recordTime(e.at_time)+' · '+esc(e.actor)+(e.reason?'<br>'+esc(e.reason):''),pill(stockActions[e.action],e.action==='stock_archive'?'orange':'gray'))).join('')||'<p class="notice">기록된 변경 이력이 없습니다.</p>'
+ }catch(e){host.textContent=e.message}
+}
+
+function activeStock(){return user.inventory.map((_,i)=>stockInfo(i)).filter(x=>!x.item.archived)}
 function stockInfo(i){
  const item=user.inventory[i],held=stockData.held.filter(t=>t.idx===i)
  const out=held.reduce((s,t)=>s+t.qty,0),bad=item.damaged||0
@@ -1155,7 +1191,7 @@ function balanceLine(x,duplicate){
 }
 function balanceRows(){
  const q=balanceQuery.trim().toLowerCase()
- const items=sortedEquipment(user.inventory.map((_,i)=>stockInfo(i)).filter(x=>(!stockPlace||stockPlace===x.place)&&x.item.name.toLowerCase().includes(q)),balanceSort)
+ const items=sortedEquipment(activeStock().filter(x=>(!stockPlace||stockPlace===x.place)&&x.item.name.toLowerCase().includes(q)),balanceSort)
  const sum=fn=>items.reduce((s,x)=>s+fn(x),0)
  const totals=[['전체 보유',sum(x=>x.item.qty)],['대여 가능',sum(x=>x.free)],['대여 중',sum(x=>x.out)],['고장',sum(x=>x.bad)]]
  const names=new Set(),duplicates=new Set()
@@ -1181,7 +1217,7 @@ function stockPage(){
  const mgr=user.manager
  const top='<div class="row"><h1>장비 현황</h1>'+btn(icon('book',17)+' 매뉴얼','go(3)','white mini')+'</div>'
  if(!stockData||stockData.account!==user.login)return top+'<p class=notice role=status>장비 현황을 불러오는 중입니다.</p>'
- const items=user.inventory.map((_,i)=>stockInfo(i)),loans=loanGroups()
+ const items=activeStock(),loans=loanGroups()
  const sum=k=>items.reduce((s,x)=>s+x[k],0)
  const count=k=>loans.filter(l=>loanState(l)===k||k==='late'&&lateRemainder(l)).length
  const tile=(title,n,tab,f,unit='개',warn=false)=>btn('<span>'+title+'</span><strong>'+n+'<small>'+unit+'</small></strong>',"switchStock('"+tab+"','"+f+"')",'stockTile'+(warn&&n?' alert':''))
@@ -1198,16 +1234,16 @@ function stockPage(){
  if(!locs.includes(stockPlace))stockPlace=''
  const picks='<div class="loanPicks"><select aria-label="보관 장소" onchange="switchStock(stockTab,stockFilter,this.value)"><option value="">모든 장소</option>'+locs.map(p=>'<option value="'+esc(p)+'" '+(p===stockPlace?'selected':'')+'>'+esc(p)+'</option>').join('')+'</select><select aria-label="장비 및 대여 상태" onchange="switchStock(stockTab,this.value,stockPlace)">'+Object.entries(filters).map(([k,v])=>'<option value="'+k+'" '+(k===stockFilter?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
  const match=x=>!stockPlace||x.place===stockPlace
- const content=stockTab==='loans'?sortedLoans(loans).filter(l=>l.items.some(r=>match(items[r.idx]))&&(stockFilter==='all'||loanState(l)===stockFilter||stockFilter==='late'&&lateRemainder(l)||stockFilter==='out'&&l.state==='out')).map(loanRow).join(''):
+ const content=stockTab==='loans'?sortedLoans(loans).filter(l=>l.items.some(r=>(!stockPlace||(r.original_location?r.original_location.split(' · ')[0]:placeOf(user.inventory[r.idx]))===stockPlace))&&(stockFilter==='all'||loanState(l)===stockFilter||stockFilter==='late'&&lateRemainder(l)||stockFilter==='out'&&l.state==='out')).map(loanRow).join(''):
  sortedEquipment(items,stockSort).filter(x=>match(x)&&(stockFilter==='all'||(stockFilter==='new'?!x.item.inspected:x[stockFilter]>0))).map(stockCard).join('')
- const tools=stockTab==='all'?'<div class="inventoryTools">'+btn(user.manager?'장비 직접 대여':'장비 대여 신청','askLoan()','blue')+(mgr?btn('+ 악기 추가',"equipmentForm(-1,'악기')",'white mini')+btn('+ 장비 추가',"equipmentForm(-1,'장비')",'white mini'):'')+'</div>':''
+ const tools=stockTab==='all'?'<div class="inventoryTools">'+btn(user.manager?'장비 직접 대여':'장비 대여 신청','askLoan()','blue')+(mgr?btn('+ 악기 추가',"equipmentForm(-1,'악기')",'white mini')+btn('+ 장비 추가',"equipmentForm(-1,'장비')",'white mini')+btn('변경 이력','stockHistory()','soft mini')+btn('삭제 목록','archivedItems()','white mini'):'')+'</div>':''
  return '<div class="loanPage">'+top+stats+review+nav+'<section><div class="stockControls">'+picks+sortControl()+'</div>'+tools+'<div class="stockGrid">'+(content||'<p class="notice">해당하는 내역이 없습니다.</p>')+'</div></section></div>'
 }
 function stockCard(x){
  const {item,i,out,bad,free}=x
  const title='<div class="stockHead"><div><small>'+esc(locationText(item))+'</small><h3>'+esc(item.name)+'</h3></div>'+pill(free?'가능 '+free+'개':'대여 불가',free?'green':'gray')+'</div>'
  const actions=(item.photo?btn('사진','showStock('+i+')','mini link'):'')+(user.manager?btn('수정','equipmentForm('+i+')','white mini'):'')+
- (user.manager?btn('점검 기록','stockCheck('+i+')','white mini'):'')+(free?btn('장비 선택','askLoan('+i+')','soft mini'):'')
+ (user.manager?btn('장소 이동',"stockAction("+i+",'stock_move')",'white mini')+btn('점검 기록','stockCheck('+i+')','white mini')+btn('삭제',"stockAction("+i+",'stock_archive')",'white mini stockDelete'):'')+(free?btn('장비 선택','askLoan('+i+')','soft mini'):'')
  return '<article>'+title+'<div class="muted">'+esc(item.spec||item.kind)+'</div><div class="stockBar"><i style="width:'+100*free/item.qty+'%"></i><i style="width:'+100*out/item.qty+'%"></i></div><div>전체 '+item.qty+' · 대여 중 '+out+' · 고장 '+bad+'</div>'+
  (user.manager?'<small class=muted>최근 점검 '+esc(item.inspected||'없음')+' · '+esc(item.repair||'기록 없음')+'</small>':'')+'<div class="loanButtons">'+actions+'</div></article>'
 }
@@ -1235,7 +1271,7 @@ function loanContents(l){
  return l.items.map(r=>{
   const info=stockInfo(r.idx)
   const remaining=l.state==='out'?' · 미반납 '+(r.qty-r.back-(r.awaiting||0))+'개'+(r.awaiting?' · 확인 대기 '+r.awaiting+'개':''):l.state==='pending'?' · 현재 가능 '+info.free+'개':''
-  return line(esc(r.title)+' · '+r.qty+'개',esc(locationText(info.item))+remaining,r.state==='done'?pill('반납 완료','green'):r.state==='pending'&&info.free<r.qty?pill('부족','orange'):'')
+  return line(esc(r.title)+' · '+r.qty+'개',esc(r.original_location||locationText(info.item))+remaining,r.state==='done'?pill('반납 완료','green'):r.state==='pending'&&info.free<r.qty?pill('부족','orange'):'')
  }).join('')
 }
 function mayConfirm(l){return user.manager && l.awaiting>0}
@@ -1300,7 +1336,14 @@ function loanForm(title,body,op,params,label){
 function submitLoan(f){
  const {op,params}=f.loanData
  const p={...params,...Object.fromEntries(new FormData(f))}
- act(()=>api(op,p),'저장했습니다.')
+ act(async()=>{
+  await api(op,p)
+  if(stockActions[op]){
+   stockFilter='all'
+   if(op==='stock_restore')stockPlace=placeOf(user.inventory[p.index])
+   visit(false,true)
+  }
+ },stockActions[op]?stockActions[op]+' 처리가 완료되었습니다.':'저장했습니다.')
 }
 function quantityField(label,max,value,min=1){
  return '<label>'+label+'<input required type=number name=qty inputmode=numeric min="'+min+'" max="'+max+'" value="'+value+'"></label>'
@@ -1333,7 +1376,7 @@ function pickZone(i){
 }
 function paintGear(){
  const query=basket.search.trim().toLowerCase()
- const list=user.inventory.map((_,i)=>stockInfo(i)).filter(x=>(!basket.zone||basket.zone===x.place)&&[x.item.name,x.item.spec,locationText(x.item)].join(' ').toLowerCase().includes(query))
+ const list=activeStock().filter(x=>(!basket.zone||basket.zone===x.place)&&[x.item.name,x.item.spec,locationText(x.item)].join(' ').toLowerCase().includes(query))
  $('gearChoices').innerHTML=places.map(z=>{
   const group=sortedEquipment(list.filter(x=>x.place===z),stockSort)
   if(!group.length)return ''
