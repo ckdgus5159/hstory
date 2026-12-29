@@ -1192,14 +1192,55 @@ function balanceLine(x,duplicate){
  const more=schedule.length?'<table><thead><tr><th>반납 예정일</th><th>반납 수량</th><th>예상 재고</th></tr></thead><tbody>'+schedule.map(t=>'<tr><td>'+balanceDate(t.day)+'</td><td>+'+t.qty+'개</td><td>'+t.total+'개</td></tr>').join('')+'</tbody></table><small>예정일에 반납을 확인한 경우의 예상 수량입니다. 확인 대기와 지연 수량은 제외합니다.</small>':'<small>예정된 반납이 없습니다.</small>'
  return '<details class="balanceRow" data-index="'+i+'"><summary><span class="balanceName">'+esc(item.name)+(duplicate?'<small>'+esc(locationText(item))+'</small>':'')+'</span><span class="unitGrid" aria-hidden="true">'+blocks+'</span><span class="balanceNum"><b'+(!free?' class="issue"':'')+'>'+free+'</b> / '+item.qty+'개</span><span class="balanceArrow">⌄</span>'+(hint||flags?'<span class="balanceHints">'+hint+flags+'</span>':'')+'</summary><div class="balanceMore"><b>현재 대여 가능 '+free+'개</b> · 전체 '+item.qty+'개'+more+'</div></details>'
 }
+function matchesLoan(l,key){
+ if(key==='all')return true
+ if(key==='out')return l.state==='out'
+ if(key==='today')return l.state==='out'&&l.due===stockData.day&&l.qty>l.back+l.awaiting
+ if(key==='late')return lateRemainder(l)
+ return loanState(l)===key
+}
+const inspectionDays=30
+const inventoryAlerts={
+ empty:x=>x.free===0,
+ bad:x=>x.bad>0,
+ inspect:x=>!x.item.inspected||Date.parse(stockData.day)-Date.parse(x.item.inspected)>=inspectionDays*86400000
+}
+function alertCards(items,loans){
+ const balance=stockTab==='balance'&&user.manager
+ const count=key=>loans.filter(l=>matchesLoan(l,key)).length
+ const cards=balance?[
+  ['대여 중','out','blue',count('out'),'건'],
+  ['재고 소진','empty','amber',items.filter(inventoryAlerts.empty).length,'종'],
+  ['고장 장비','bad','red',items.reduce((n,x)=>n+x.bad,0),'개'],
+  ['점검 필요','inspect','violet',items.filter(inventoryAlerts.inspect).length,'종']
+ ]:user.manager?[
+  ['대여 승인 대기','pending','amber'],['오늘 반납 예정','today','blue'],
+  ['반납 확인 대기','verifying','violet'],['반납 지연','late','red']
+ ]:[
+  ['내 승인 대기','pending','amber'],['내 대여 중','out','violet'],
+  ['오늘 반납 예정','today','blue'],['내 반납 지연','late','red']
+ ]
+ return '<div class="stockStats">'+cards.map(([title,key,color,n=count(key),unit='건'])=>{
+  const tab=balance&&key!=='out'?'balance':'loans'
+  const on=stockTab===tab&&stockFilter===key&&!stockPlace&&(!balance||!balanceQuery)
+  return '<button type="button" class="stockTile '+(n?'tone-'+color:'')+'" aria-pressed="'+on+'" aria-label="'+title+' '+n+unit+'" onclick="openAlert(\''+tab+'\',\''+(on?'all':key)+'\')"><span>'+title+'</span><strong>'+n+'<small>'+unit+'</small></strong></button>'
+ }).join('')+'</div>'
+}
+function openAlert(tab,key){
+ balanceQuery=''
+ switchStock(tab,key)
+}
 function balanceRows(){
  const q=balanceQuery.trim().toLowerCase()
- const items=sortedEquipment(activeStock().filter(x=>(!stockPlace||stockPlace===x.place)&&x.item.name.toLowerCase().includes(q)),balanceSort)
- const sum=fn=>items.reduce((s,x)=>s+fn(x),0)
- const totals=[['전체 보유',sum(x=>x.item.qty)],['대여 가능',sum(x=>x.free)],['대여 중',sum(x=>x.out)],['고장',sum(x=>x.bad)]]
+ const matches=inventoryAlerts[stockFilter]
+ const all=activeStock()
+ const items=sortedEquipment(all.filter(x=>(!matches||matches(x))&&(!stockPlace||stockPlace===x.place)&&x.item.name.toLowerCase().includes(q)),balanceSort)
+ const total=all.reduce((n,x)=>n+x.item.qty,0)
  const names=new Set(),duplicates=new Set()
  for(const {item} of items){if(names.has(item.name))duplicates.add(item.name);names.add(item.name)}
- return '<div class="balanceTotals">'+totals.map(([label,n])=>'<div>'+label+'<strong>'+n+'<small>개</small></strong></div>').join('')+'</div>'+
+ const label={empty:'재고 소진',bad:'고장 장비',inspect:'점검 필요'}[stockFilter]
+ return '<div class="balanceSummary"><span>전체 보유 '+total+'개'+(label||q||stockPlace?' · 조회 결과 '+items.length+'종':'')+'</span>'+(label?btn(label+' ×',"switchStock('balance','all',stockPlace)",'soft mini'):'')+'</div>'+
+ (stockFilter==='inspect'?'<p class="muted">점검 기록이 없거나 마지막 점검 후 '+inspectionDays+'일 이상 지난 장비입니다.</p>':'')+
  '<div class="balanceKey">'+Object.entries(balanceColors).map(([k,v])=>'<span><i class="unit u-'+k+'"></i>'+v+'</span>').join('')+'</div>'+
  '<div class="balanceLegend"><span>장비명 · 한 칸에 1개</span><span>대여 가능 / 전체</span></div>'+
  (items.map(x=>balanceLine(balanceItem(x),duplicates.has(x.item.name))).join('')||'<p class="notice">해당하는 장비가 없습니다.</p>')
@@ -1209,6 +1250,8 @@ function balancePanel(){
  return '<section class="balancePanel"><div class="balanceTools">'+pick('보관 장소','stockPlace=this.value',[['','전체 장소'],...places.map(t=>[t,t])],stockPlace)+sortControl()+'<input aria-label="장비명 검색" type="search" placeholder="장비명 검색" value="'+esc(balanceQuery)+'" oninput="balanceQuery=this.value;refreshBalance()"></div><div id="balanceList">'+balanceRows()+'</div></section>'
 }
 function refreshBalance(){
+ const stats=$('balanceAlerts')
+ if(stats)stats.innerHTML=alertCards(activeStock(),loanGroups())
  const list=$('balanceList')
  const open=new Set([...list.querySelectorAll('details[open]')].map(el=>el.dataset.index))
  list.innerHTML=balanceRows()
@@ -1220,27 +1263,21 @@ function stockPage(){
  const mgr=user.manager
  const top='<div class="row"><h1>장비 현황</h1>'+btn(icon('book',17)+' 매뉴얼','go(3)','white mini')+'</div>'
  if(!stockData||stockData.account!==user.login)return top+'<p class=notice role=status>장비 현황을 불러오는 중입니다.</p>'
- const items=activeStock(),loans=loanGroups()
- const sum=k=>items.reduce((s,x)=>s+x[k],0)
- const count=k=>loans.filter(l=>loanState(l)===k||k==='late'&&lateRemainder(l)).length
- const tile=(title,n,tab,f,unit='개',warn=false)=>btn('<span>'+title+'</span><strong>'+n+'<small>'+unit+'</small></strong>',"switchStock('"+tab+"','"+f+"')",'stockTile'+(warn&&n?' alert':''))
- const stats='<div class="stockStats">'+tile('대여 가능',sum('free'),'all','free')+tile('대여 중',sum('out'),'all','out')+
-  (mgr?tile('반납 지연',count('late'),'loans','late','건',true)+tile('승인 대기',count('pending'),'loans','pending','건'):tile('내 신청 대기',count('pending'),'loans','pending','건')+tile('내 반납 지연',count('late'),'loans','late','건',true))+'</div>'
+ const items=activeStock(),loans=loanGroups().filter(l=>mgr||l.owner_id===user.login)
  const tabs={all:'보유 장비',loans:mgr?'대여 관리':'내 대여 내역',...(mgr?{balance:'재고 현황'}:{})}
  if(!tabs[stockTab]){stockTab='all';stockFilter='all'}
- const queue=count('verifying')
- const review=queue?btn('반납 확인 대기 '+queue+'건　›',"switchStock('loans','verifying')",'returnQueue wide'):''
+ const stats=alertCards(items,loans)
  const nav='<div class="wkRooms loanNav">'+Object.entries(tabs).map(([k,v])=>btn(v,"switchStock('"+k+"')",stockTab===k?'on':'')).join('')+'</div>'
- if(stockTab==='balance'&&mgr)return '<div class="loanPage">'+top+nav+balancePanel()+'</div>'
- const filters=stockTab==='loans'?{all:'전체 내역',...loanNames}:{all:'전체 상태',free:'대여 가능',out:'대여 중',bad:'고장 있음',...(mgr?{new:'미점검'}:{})}
+ if(stockTab==='balance'&&mgr)return '<div class="loanPage">'+top+'<div id="balanceAlerts">'+stats+'</div>'+nav+balancePanel()+'</div>'
+ const filters=stockTab==='loans'?{all:'전체 내역',today:'오늘 반납 예정',...loanNames}:{all:'전체 상태',free:'대여 가능',out:'대여 중',bad:'고장 있음',...(mgr?{new:'미점검'}:{})}
  const locs=places
  if(!locs.includes(stockPlace))stockPlace=''
  const picks='<div class="loanPicks"><select aria-label="보관 장소" onchange="switchStock(stockTab,stockFilter,this.value)"><option value="">모든 장소</option>'+locs.map(p=>'<option value="'+esc(p)+'" '+(p===stockPlace?'selected':'')+'>'+esc(p)+'</option>').join('')+'</select><select aria-label="장비 및 대여 상태" onchange="switchStock(stockTab,this.value,stockPlace)">'+Object.entries(filters).map(([k,v])=>'<option value="'+k+'" '+(k===stockFilter?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
  const match=x=>!stockPlace||x.place===stockPlace
- const content=stockTab==='loans'?sortedLoans(loans).filter(l=>l.items.some(r=>(!stockPlace||(r.original_location?r.original_location.split(' · ')[0]:placeOf(user.inventory[r.idx]))===stockPlace))&&(stockFilter==='all'||loanState(l)===stockFilter||stockFilter==='late'&&lateRemainder(l)||stockFilter==='out'&&l.state==='out')).map(loanRow).join(''):
+ const content=stockTab==='loans'?sortedLoans(loans).filter(l=>l.items.some(r=>(!stockPlace||(r.original_location?r.original_location.split(' · ')[0]:placeOf(user.inventory[r.idx]))===stockPlace))&&matchesLoan(l,stockFilter)).map(loanRow).join(''):
  sortedEquipment(items,stockSort).filter(x=>match(x)&&(stockFilter==='all'||(stockFilter==='new'?!x.item.inspected:x[stockFilter]>0))).map(stockCard).join('')
  const tools=stockTab==='all'?'<div class="inventoryTools">'+btn(user.manager?'장비 대여':'장비 대여 신청','askLoan()','blue')+(mgr?btn('+ 악기 추가',"equipmentForm(-1,'악기')",'white mini')+btn('+ 장비 추가',"equipmentForm(-1,'장비')",'white mini')+btn('변경 이력','stockHistory()','soft mini')+btn('삭제 목록','archivedItems()','white mini'):'')+'</div>':''
- return '<div class="loanPage">'+top+stats+review+nav+'<section><div class="stockControls">'+picks+sortControl()+'</div>'+tools+'<div class="stockGrid">'+(content||'<p class="notice">해당하는 내역이 없습니다.</p>')+'</div></section></div>'
+ return '<div class="loanPage">'+top+stats+nav+'<section><div class="stockControls">'+picks+sortControl()+'</div>'+tools+'<div class="stockGrid">'+(content||'<p class="notice">해당하는 내역이 없습니다.</p>')+'</div></section></div>'
 }
 function stockCard(x){
  const {item,i,out,bad,free}=x

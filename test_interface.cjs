@@ -308,3 +308,29 @@ assert.match(picker,/조명 단속/)
  ui(`user.manager=false;render();assert.doesNotMatch(app.innerHTML,/장소 이동|삭제 목록|변경 이력|>장비 선택</)`)
  console.log('PASS inventory movement, archive, restore, roles and stable indices')
 }
+{
+ const ui=instance()
+ ui(`page=7
+ user.inventory=[{name:'스피커',qty:3,room:1,kind:'장비',inspected:'2026-11-29'},{name:'기타',qty:5,room:1,kind:'악기',damaged:2,inspected:'2026-11-30'},{name:'드럼',qty:1,room:1,kind:'악기'}]
+ const baseLoan={idx:0,qty:1,back:0,awaiting:0,state:'out',due:'2026-12-29',owner_id:'demo',team:'본부',title:'스피커',history:[]}
+ stockData={account:user.login,day:baseLoan.due,checks:[],held:[{idx:0,qty:3},{idx:1,qty:1}],rows:[
+ {...baseLoan,id:11,request_id:11},{...baseLoan,id:12,request_id:11,idx:1,title:'기타'},
+ {...baseLoan,id:13,awaiting:1},{...baseLoan,id:14,due:'2026-12-28',owner_id:'other'},{...baseLoan,id:15,state:'pending'}]}
+ switchStock('all')
+ for(const t of ['대여 승인 대기','오늘 반납 예정','반납 확인 대기','반납 지연'])assert(app.innerHTML.includes(t+' 1건'))
+ openAlert('loans','today')
+ assert.equal(app.innerHTML.split('<article').length-1,1)
+ assert.match(app.innerHTML,/스피커 외 1종/)
+ switchStock('balance')
+ for(const t of ['대여 중 3건','재고 소진 1종','고장 장비 2개','점검 필요 2종','전체 보유 9개'])assert(app.innerHTML.includes(t))
+ openAlert('balance','inspect')
+ assert.match(balanceRows(),/스피커/);assert.doesNotMatch(balanceRows(),/기타/)
+ openAlert('balance','bad')
+ assert.match(balanceRows(),/기타/);assert.doesNotMatch(balanceRows(),/드럼/)
+ openAlert('balance','empty');assert.equal(balanceRows().split('<details').length-1,1)
+ user.manager=false;switchStock('all')
+ assert.match(app.innerHTML,/내 반납 지연 0건/)
+ assert.match(app.innerHTML,/내 대여 중 2건/)`)
+ validate(ui('app.innerHTML'))
+ console.log('PASS role-specific loan alerts, grouped deadlines, stock and inspection filters')
+}
