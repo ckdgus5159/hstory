@@ -177,32 +177,6 @@ function weekSchedule(){
 
 function people(i){let x=data[i];modal('이용 인원 변경',line(name(x),time(x))+form(x.p.map((p,j)=>'<label><input type=checkbox name=person checked value="'+j+'"> '+p+'</label>').join('')+'<label>합류자 추가</label><input id=joiner placeholder="이름을 쉼표로 구분"><label>변경 처리자</label><input id=writer required pattern=".*\\S.*"><small>퇴실한 사람은 체크를 해제하세요.</small>','savePeople('+i+',this)','변경 저장'))}
 function checks(l,k){return '<div class=pick>'+l.map((s,i)=>`<label class="pill gray"><input type=checkbox name=${k} value="${i}" ${k=='roomId'&&i==1?'onchange="instruments.hidden=!this.checked"':''}> ${s}</label>`).join('')+'</div>'}
-function inventoryRows(room,adminView=false){
- return (user.inventory||[]).map((item,index)=>{
-  if(item.room!==room)return ''
-  const title=esc(item.name)+(item.photo&&user.login?btn('사진','showStock('+index+')','mini link'):'')+(item.damaged?'<div class=issue>고장 '+item.damaged+'개 · '+(item.qty-item.damaged)+'개 정상</div>':'')+(adminView?'<div class=muted>최근 점검 '+(item.inspected||'미등록')+' '+esc(item.repair||'')+'</div>':'')
-  const description=item.spec?esc(item.spec):adminView?'모델·제원 미입력':''
-  const qty='<span class="qty">'+item.qty+'개</span>'
-  const actions=adminView?btn('수정','equipmentForm('+index+')','white mini'):''
-  return '<div class="inventoryRow">'+ico(room)+'<div class="grow"><b>'+title+'</b>'+
-    (description?'<div class="muted">'+description+'</div>':'')+'</div>'+qty+actions+'</div>'
- }).join('')||'<p class="notice">등록된 장비가 없습니다.</p>'
-}
-let equipmentRoom=1
-function pickEquipment(i){
- equipmentRoom=i;visit()
- const panel=$('stockTabs')
- panel.innerHTML=inventoryPanel()
- panel.querySelector('[aria-pressed=true]').focus({preventScroll:true})
-}
-function inventoryPanel(adminView=false){
- if(!adminView){
-  const tabs=[1,0].map(i=>'<button type="button" aria-pressed="'+(equipmentRoom===i)+'" onclick="pickEquipment('+i+')">'+rooms[i]+'</button>').join('')
-  return '<div class="wkRooms stockRooms" role="group" aria-label="보유 장비 공간">'+tabs+'</div>'+inventoryRows(equipmentRoom)
- }
- return (adminView?'<div class="inventoryTools">'+btn(icon('plus',16)+'악기 추가',"equipmentForm(-1,'악기')",'white')+btn(icon('plus',16)+'장비 추가',"equipmentForm(-1,'장비')",'blue')+'</div>':'')+
- [1,0].map(i=>'<h3 class="areaHeading">'+rooms[i]+'</h3>'+inventoryRows(i,adminView)).join('')
-}
 function equipmentForm(index,kind){
  const item=index<0?{room:1,name:'',qty:1,spec:'',kind}:user.inventory[index]
  const linked=Number.isInteger(item.gear)
@@ -362,12 +336,13 @@ async function refresh(){
  if(door){renderDoor();return}
  if(!user.manager){mode='book';records=[];logs=[];beforeIds=[null];logFilter='all'}
  if(!user.login||!user.manager)balanceQuery=''
- if(!user.login||stockData?.account!==user.login||page!==7)stockData=null
- if(user.login&&page===7){
+ if(!user.login||stockData?.account!==user.login||![0,7].includes(page))stockData=null
+ if(user.login&&[0,7].includes(page)){
   try{
+   homeLoanError=false
    const loans=await api('loan_list')
    if(loans.rev!==user.inventoryRev)throw Error('장비 정보가 변경되었습니다. 새로고침하세요.')
-   const inBalance=stockData?.account===user.login&&user.manager&&stockTab==='balance'&&app.querySelector('.balancePanel')
+   const inBalance=page===7&&stockData?.account===user.login&&user.manager&&stockTab==='balance'&&app.querySelector('.balancePanel')
    stockData={...loans,account:user.login}
    if(inBalance){
     refreshBalance()
@@ -377,6 +352,7 @@ async function refresh(){
    }
   }catch(e){
    stockData=null
+   if(page===0){homeLoanError=true;render();return}
    render()
    app.innerHTML=box('장비 현황','<p class="notice">장비 정보를 불러오지 못했습니다.</p>'+btn('다시 불러오기','go(7)','blue'))
    throw e
@@ -407,10 +383,10 @@ async function act(fn,success=''){
   feedback(error,message)
  }finally{busy=false;if(pending){button.disabled=false;button.removeAttribute('aria-busy')}}
 }
-function navigate(i){
+function navigate(i,tab='all'){
  if(busy)return
  pop.close()
- if(i===7){balanceQuery='';stockTab='all';stockPlace='';stockFilter='all'}
+ if(i===7){balanceQuery='';stockTab=tab;stockPlace='';stockFilter='all'}
  page=i
  visit()
  if(i===1)day=0
@@ -439,7 +415,22 @@ function home(){
  const title=now<9?'오늘의 연습실':occupied?'공간별 이용 현황':'지금 이용 가능한 공간'
  const dateLabel=date(0).replace(' (',' ').replace(')','요일')
  return '<div class="studioHome"><div class="row roomHeading"><h1>'+title+'</h1><span>'+dateLabel+'</span></div>'+availability()+weekSchedule()+'<div class=split>'+box('내 예약',user.login?rows(x=>x.mine&&!x.blocked&&!expired(x)&&x.s<3):btn('로그인하고 예약 확인','login()','soft'),btn('전체 보기','go(2)','link'))+
- box('보유 장비','<div id=stockTabs>'+inventoryPanel()+'</div>')+'</div></div>'
+ homeLoans()+'</div></div>'
+}
+function homeLoans(){
+ const title='장비 대여 현황'
+ if(!user.login)return box(title,btn('로그인하고 대여 확인','login()','soft'))
+ const more=btn('전체 보기',"navigate(7,'loans')",'link')
+ if(stockData?.account!==user.login)return box(title,!homeLoanError?'<p role=status class=notice>대여 내역을 불러오는 중입니다.</p>':'<p class=notice>대여 내역을 불러오지 못했습니다.</p>'+btn('다시 불러오기','go(0)','soft'),more)
+ const active=loanGroups().filter(l=>(user.manager||l.owner_id===user.login)&&['pending','out'].includes(l.state))
+ active.sort((a,b)=>a.due.localeCompare(b.due)||b.id-a.id)
+ if(!active.length)return box(title,'<p class=notice>진행 중인 장비 대여가 없습니다.</p>',more)
+ const cards=active.slice(0,3).map(l=>{
+  const state=loanState(l)
+  const team=user.manager?esc(teamLabel(l.team))+' · ':''
+  return btn('<span><strong>'+esc(l.title)+' · '+l.qty+'개</strong><small>'+team+'반납 예정 '+esc(l.due)+'</small></span>'+pill(loanNames[state]),'loanDetail('+l.id+')','loanBlock loan-'+state)
+ }).join('')
+ return box(title+' '+active.length+'건','<div class="homeLoans">'+cards+'</div>',more)
 }
 function rows(test,mode){
  return data.filter(test).map(x=>{
@@ -1013,7 +1004,7 @@ function teamLabel(value){
  return !t||affiliations.includes(t)||t==='기타'||/^기타\(.+\)$/.test(t)?t:'기타('+t+')'
 }
 function route(){
- return {page,admin,mode,weekRoom,weekOffset,equipmentRoom,stockTab,stockPlace,stockFilter,logFilter,query:{...query},offset,month}
+ return {page,admin,mode,weekRoom,weekOffset,stockTab,stockPlace,stockFilter,logFilter,query:{...query},offset,month}
 }
 let tracking=false,level=0
 function visit(panel=false,replace=false){
@@ -1050,7 +1041,7 @@ function connectNavigation(){
   const view=state.view
   if(!view||door)return
   if(JSON.stringify(route())===JSON.stringify(view))return
-  ;({page,admin,mode,weekRoom,weekOffset,equipmentRoom,stockTab,stockPlace,stockFilter,logFilter,query,offset,month}=view)
+  ;({page,admin,mode,weekRoom,weekOffset,stockTab,stockPlace,stockFilter,logFilter,query,offset,month}=view)
   if(!user.manager){mode='book';if(page===5)page=0}
   if(!user.login&&[1,2,4,6,7].includes(page))page=0
   if(page===1){day=0;range=[]}
@@ -1061,7 +1052,7 @@ function connectNavigation(){
  })
 }
 
-let stockData=null,stockTab='all',stockPlace='',stockFilter='all'
+let homeLoanError=false,stockData=null,stockTab='all',stockPlace='',stockFilter='all'
 const places=['연습실','지하창고','3층사물함']
 const placeOf=item=>item.room===3?item.place:places[0]
 const locationText=item=>item.room===3?item.place:'연습실 · '+rooms[item.room]
@@ -1080,12 +1071,11 @@ function switchStock(tab,filter='all',place=''){
 // Only managers receive the complete list of loan lines, including returns under review.
 let balanceQuery='',balanceSort='default'
 const gearSortOptions=[
- ['default','등록순'],['manual','직접 지정순'],['name','이름순 (가나다)'],['reverse','이름순 (역순)'],
- ['low','재고 부족순'],['high','재고 많은순'],['qty','보유 수량순'],['out','대여 수량순'],
- ['soon','반납 예정일순'],['bad','고장 수량순'],['place','보관 장소순']
+ ['default','등록순'],['name','이름순 (가나다)'],['reverse','이름순 (역순)'],
+ ['low','재고 부족순'],['high','재고 많은순'],['qty','보유 수량순'],['out','대여 수량순']
 ]
 const loanSortOptions=[['default','최신 신청순'],['old','오래된 신청순'],['due','반납일 빠른순'],['status','처리 대기 우선'],['qty','대여 수량순'],['name','장비 이름순']]
-let stockSort='default',loanSort='default',sortAccount=null,gearOrder=[],orderDraft=[]
+let stockSort='default',loanSort='default',sortAccount=null
 function sortKey(){return 'hstory.order.v1.'+user.login}
 function loadSort(){
  if(sortAccount===user.login)return
@@ -1096,10 +1086,10 @@ function loadSort(){
  stockSort=valid(gearSortOptions,saved.stock)
  balanceSort=valid(gearSortOptions,saved.balance)
  loanSort=valid(loanSortOptions,saved.loans)
- gearOrder=Array.isArray(saved.order)?saved.order.filter(Number.isInteger):[]
+
 }
 function persistSort(){
- try{localStorage.setItem(sortKey(),JSON.stringify({stock:stockSort,balance:balanceSort,loans:loanSort,order:gearOrder}))}
+ try{localStorage.setItem(sortKey(),JSON.stringify({stock:stockSort,balance:balanceSort,loans:loanSort}))}
  catch{toast('이 브라우저에서는 현재 화면에만 정렬을 적용합니다.')}
 }
 function chooseSort(key){
@@ -1111,19 +1101,11 @@ function chooseSort(key){
  else render()
 }
 function sortedEquipment(rows,key){
- const ranks=new Map(gearOrder.map((id,n)=>[id,n]))
- const dates=new Map()
- if(key==='soon')for(const l of stockData.held){
-  if(l.due>=stockData.day&&(!dates.has(l.idx)||dates.get(l.idx)>l.due))dates.set(l.idx,l.due)
- }
- if(key==='soon'&&user.manager)for(const x of rows)dates.set(x.i,balanceItem(x).schedule[0]?.day)
  const byName=(a,b)=>a.item.name.localeCompare(b.item.name,'ko',{numeric:true})
  const sorters={
-  default:(a,b)=>a.i-b.i,manual:(a,b)=>(ranks.get(a.i)??Infinity)-(ranks.get(b.i)??Infinity),
+  default:(a,b)=>a.i-b.i,
   name:byName,reverse:(a,b)=>byName(b,a),low:(a,b)=>a.free-b.free||b.item.qty-a.item.qty,
-  high:(a,b)=>b.free-a.free,qty:(a,b)=>b.item.qty-a.item.qty,out:(a,b)=>b.out-a.out,
-  bad:(a,b)=>b.bad-a.bad,place:(a,b)=>places.indexOf(a.place)-places.indexOf(b.place)||byName(a,b),
-  soon:(a,b)=>(dates.get(a.i)||'~')<(dates.get(b.i)||'~')?-1:(dates.get(a.i)||'~')>(dates.get(b.i)||'~')?1:0
+  high:(a,b)=>b.free-a.free,qty:(a,b)=>b.item.qty-a.item.qty,out:(a,b)=>b.out-a.out
  }
  return rows.slice().sort((a,b)=>(sorters[key]||sorters.default)(a,b)||a.i-b.i)
 }
@@ -1137,34 +1119,7 @@ function sortedLoans(rows){
 function sortControl(){
  const loan=stockTab==='loans',key=loan?loanSort:stockTab==='balance'?balanceSort:stockSort
  const options=loan?loanSortOptions:gearSortOptions
- return '<div class="stockSort"><select aria-label="'+(loan?'대여 내역 정렬':'장비 정렬')+'" onchange="chooseSort(this.value)">'+options.map(([v,t])=>'<option value="'+v+'" '+(key===v?'selected':'')+'>'+t+'</option>').join('')+'</select>'+(loan?'':btn('순서 편집','editOrder()','soft mini'))+'</div>'
-}
-function editOrder(){
- const current=stockTab==='balance'?balanceSort:stockSort
- orderDraft=sortedEquipment(user.inventory.map((_,i)=>stockInfo(i)),gearOrder.length?'manual':current).map(x=>x.i)
- modal('장비 순서 편집','<p class=muted>전체 장비를 위아래로 옮기세요. 저장하면 이 브라우저에서 내 계정의 장비 목록에 적용됩니다.</p><div id="sortRows"></div><div class="orderSave">'+btn('등록순으로 초기화','resetOrder()','white mini')+btn('순서 저장','saveOrder()','blue')+'</div>')
- drawOrder()
-}
-function drawOrder(){
- $('sortRows').innerHTML=orderDraft.map((id,n)=>{
-  const item=user.inventory[id],label=esc(item.name)
-  const arrow=(dir,text,title,off)=>'<button type="button" class="soft mini" aria-label="'+label+' '+title+'" '+(off?'disabled':'')+' onclick="moveOrder('+n+','+(n+dir)+')">'+text+'</button>'
-  return '<div class="orderLine" draggable=true ondragstart="event.dataTransfer.setData(\'text/plain\',\''+n+'\')" ondragover="event.preventDefault()" ondrop="event.preventDefault();moveOrder(Number(event.dataTransfer.getData(\'text/plain\')),'+n+')"><span>'+(n+1)+'</span><div><b>'+label+'</b><small>'+esc(locationText(item))+'</small></div>'+arrow(-1,'↑','위로',n===0)+arrow(1,'↓','아래로',n===orderDraft.length-1)+'</div>'
- }).join('')
-}
-function moveOrder(from,to){
- if(!Number.isInteger(from)||from<0||from>=orderDraft.length||to<0||to>=orderDraft.length||from===to)return
- orderDraft.splice(to,0,orderDraft.splice(from,1)[0])
- drawOrder()
- $('sortRows').children?.[to]?.scrollIntoView?.({block:'nearest'})
-}
-function resetOrder(){orderDraft=user.inventory.map((_,i)=>i);drawOrder()}
-function saveOrder(){
- gearOrder=orderDraft.slice()
- stockSort=balanceSort='manual'
- persistSort()
- pop.close()
- render()
+ return '<div class="stockSort"><select aria-label="'+(loan?'대여 내역 정렬':'장비 정렬')+'" onchange="chooseSort(this.value)">'+options.map(([v,t])=>'<option value="'+v+'" '+(key===v?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'
 }
 
 const balanceColors={free:'대여 가능',next:'다음 반납',later:'이후 반납',review:'확인 대기',late:'반납 지연',fault:'고장'}

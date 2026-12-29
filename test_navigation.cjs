@@ -30,7 +30,7 @@ for(const asset of ['drums.webp','vocal.webp','guitar.webp']){
  assert(fs.existsSync('dist/'+asset))
 }
 assert.equal((screen.match(/class="wkDate"/g)||[]).length,7)
-assert(screen.includes('연습실 예약하기')&&screen.includes('보유 장비')&&screen.includes('내 예약'))
+assert(screen.includes('연습실 예약하기')&&screen.includes('장비 대여 현황')&&!screen.includes('보유 장비')&&screen.includes('내 예약'))
 weekSelect(0,0)
 assert(weekSchedule().includes('기타(새소리)'))
 assert(booking().includes('name=roomId value="0" checked'))
