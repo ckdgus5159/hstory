@@ -170,6 +170,16 @@ assert.match(picker,/조명 단속/)
  assert.match(app.innerHTML,/매뉴얼/)`)
  for(const cmd of ["switchStock('all')","switchStock('loans','late')","switchStock('balance')"])validate(ui(cmd+';app.innerHTML'))
  for(const cmd of ["askLoan(0)","stockCheck(0)","loanDetail(2)","processLoan(2,'loan_return')","equipmentForm(0)"])validate(ui(cmd+';pop.innerHTML'))
+ for(const kind of ['악기','장비']){
+  for(const [place,zone] of [['지하창고',1],['3층사물함',2],['연습실',0],['',0]]){
+   const html=ui(`switchStock('all','free','${place}');equipmentForm(-1,'${kind}');pop.innerHTML`)
+   validate(html)
+   assert(html.includes(`value="${zone}" selected>${place||'연습실'}</option>`))
+   assert.equal(html.includes('id="placeLabel" hidden'),zone!==0)
+  }
+ }
+ assert(ui("switchStock('all','all','3층사물함');equipmentForm(0);pop.innerHTML").includes('value="1" selected>지하창고</option>'))
+ console.log('PASS new equipment follows the selected location and edits preserve stored location')
  ui(`switchStock('loans','late');assert.match(app.innerHTML,/미반납 1개/);assert.match(app.innerHTML,/반납 등록/)
  user.manager=false;render();assert.doesNotMatch(app.innerHTML,/반납 확인 완료|재고 현황|점검 기록/)
  switchStock('all');assert.match(app.innerHTML,/대여 신청/);assert.doesNotMatch(app.innerHTML,/장비 추가/)

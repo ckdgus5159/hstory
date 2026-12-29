@@ -178,7 +178,8 @@ function weekSchedule(){
 function people(i){let x=data[i];modal('이용 인원 변경',line(name(x),time(x))+form(x.p.map((p,j)=>'<label><input type=checkbox name=person checked value="'+j+'"> '+p+'</label>').join('')+'<label>합류자 추가</label><input id=joiner placeholder="이름을 쉼표로 구분"><label>변경 처리자</label><input id=writer required pattern=".*\\S.*"><small>퇴실한 사람은 체크를 해제하세요.</small>','savePeople('+i+',this)','변경 저장'))}
 function checks(l,k){return '<div class=pick>'+l.map((s,i)=>`<label class="pill gray"><input type=checkbox name=${k} value="${i}" ${k=='roomId'&&i==1?'onchange="instruments.hidden=!this.checked"':''}> ${s}</label>`).join('')+'</div>'}
 function equipmentForm(index,kind){
- const item=index<0?{room:1,name:'',qty:1,spec:'',kind}:user.inventory[index]
+ const external=places.indexOf(stockPlace)>0
+ const item=index<0?{room:external?3:1,place:external?stockPlace:'',name:'',qty:1,spec:'',kind}:user.inventory[index]
  const linked=Number.isInteger(item.gear)
  const locked=linked
  const fields=(locked?'<p class="notice">악기방 예약 목록에 연결되는 악기입니다. 수량은 보유 수량으로 표시됩니다.</p>':'')+
