@@ -181,13 +181,16 @@ function equipmentForm(index,kind){
  const external=places.indexOf(stockPlace)>0
  const item=index<0?{room:external?3:1,place:external?stockPlace:'',name:'',qty:1,spec:'',kind}:user.inventory[index]
  const locked=index>=0
- const fields=(locked?'<p class="notice">보관 장소는 장비 카드의 ‘장소 이동’에서 변경할 수 있습니다.</p>':'')+
+ const actions=locked&&user.manager?'<div class="equipmentActions">'+
+  btn('장소 이동',"stockAction("+index+",'stock_move')",'soft mini')+
+  btn('삭제',"stockAction("+index+",'stock_archive')",'white mini stockDelete')+'</div>':''
+ const fields=
  '<label>보관 장소<select id="stockZone" onchange="togglePlace(this)" '+(locked?'disabled':'')+'>'+options(places,places.indexOf(placeOf(item)))+'</select></label>'+
  '<label id="placeLabel" '+(item.room===3?'hidden':'')+'>연습실 내부 위치<select id="stockRoom" '+(locked?'disabled':'')+'>'+options(rooms,item.room===3?1:item.room)+'</select></label>'+
  '<label>'+item.kind+' 이름<input required id="stockName" maxlength="60" placeholder="예시) 스피커" value="'+esc(item.name)+'"></label>'+
  '<label>수량 (개)<input type="number" inputmode="numeric" min="1" max="9999" step="1" id="stockQty" required value="'+item.qty+'"></label>'+
  '<label>모델 또는 제원 (선택)<input id="stockSpec" maxlength="160" placeholder="예시) 500w 액티브" value="'+esc(item.spec||'')+'"></label>'
- modal(item.kind+(index<0?' 추가':' 수정'),form(fields+stockFields(item),"saveEquipment("+index+",'"+item.kind+"')",'저장'))
+ modal(item.kind+(index<0?' 추가':' 수정'),actions+form(fields+stockFields(item),"saveEquipment("+index+",'"+item.kind+"')",'저장'))
 }
 function togglePlace(el){
  $('placeLabel').hidden=el.value!=='0'
@@ -1236,16 +1239,16 @@ function stockPage(){
  const match=x=>!stockPlace||x.place===stockPlace
  const content=stockTab==='loans'?sortedLoans(loans).filter(l=>l.items.some(r=>(!stockPlace||(r.original_location?r.original_location.split(' · ')[0]:placeOf(user.inventory[r.idx]))===stockPlace))&&(stockFilter==='all'||loanState(l)===stockFilter||stockFilter==='late'&&lateRemainder(l)||stockFilter==='out'&&l.state==='out')).map(loanRow).join(''):
  sortedEquipment(items,stockSort).filter(x=>match(x)&&(stockFilter==='all'||(stockFilter==='new'?!x.item.inspected:x[stockFilter]>0))).map(stockCard).join('')
- const tools=stockTab==='all'?'<div class="inventoryTools">'+btn(user.manager?'장비 직접 대여':'장비 대여 신청','askLoan()','blue')+(mgr?btn('+ 악기 추가',"equipmentForm(-1,'악기')",'white mini')+btn('+ 장비 추가',"equipmentForm(-1,'장비')",'white mini')+btn('변경 이력','stockHistory()','soft mini')+btn('삭제 목록','archivedItems()','white mini'):'')+'</div>':''
+ const tools=stockTab==='all'?'<div class="inventoryTools">'+btn(user.manager?'장비 대여':'장비 대여 신청','askLoan()','blue')+(mgr?btn('+ 악기 추가',"equipmentForm(-1,'악기')",'white mini')+btn('+ 장비 추가',"equipmentForm(-1,'장비')",'white mini')+btn('변경 이력','stockHistory()','soft mini')+btn('삭제 목록','archivedItems()','white mini'):'')+'</div>':''
  return '<div class="loanPage">'+top+stats+review+nav+'<section><div class="stockControls">'+picks+sortControl()+'</div>'+tools+'<div class="stockGrid">'+(content||'<p class="notice">해당하는 내역이 없습니다.</p>')+'</div></section></div>'
 }
 function stockCard(x){
  const {item,i,out,bad,free}=x
  const title='<div class="stockHead"><div><small>'+esc(locationText(item))+'</small><h3>'+esc(item.name)+'</h3></div>'+pill(free?'가능 '+free+'개':'대여 불가',free?'green':'gray')+'</div>'
  const actions=(item.photo?btn('사진','showStock('+i+')','mini link'):'')+(user.manager?btn('수정','equipmentForm('+i+')','white mini'):'')+
- (user.manager?btn('장소 이동',"stockAction("+i+",'stock_move')",'white mini')+btn('점검 기록','stockCheck('+i+')','white mini')+btn('삭제',"stockAction("+i+",'stock_archive')",'white mini stockDelete'):'')+(free?btn('장비 선택','askLoan('+i+')','soft mini'):'')
+ (user.manager?btn('점검 기록','stockCheck('+i+')','white mini'):'')
  return '<article>'+title+'<div class="muted">'+esc(item.spec||item.kind)+'</div><div class="stockBar"><i style="width:'+100*free/item.qty+'%"></i><i style="width:'+100*out/item.qty+'%"></i></div><div>전체 '+item.qty+' · 대여 중 '+out+' · 고장 '+bad+'</div>'+
- (user.manager?'<small class=muted>최근 점검 '+esc(item.inspected||'없음')+' · '+esc(item.repair||'기록 없음')+'</small>':'')+'<div class="loanButtons">'+actions+'</div></article>'
+ (user.manager?'<small class=muted>최근 점검 '+esc(item.inspected||'없음')+' · '+esc(item.repair||'기록 없음')+'</small>':'')+(actions?'<div class="loanButtons">'+actions+'</div>':'')+'</article>'
 }
 function loanGroups(){
  const groups=new Map()
@@ -1352,9 +1355,8 @@ function loanMemo(label,required=false){
  return '<label>'+label+'<textarea name=note maxlength=400 '+(required?'required':'')+'></textarea></label>'
 }
 let basket
-function askLoan(i){
- basket={qty:{},zone:i==null?stockPlace:placeOf(user.inventory[i]),search:'',due:'',note:''}
- if(i!=null&&stockInfo(i).free)basket.qty[i]=1
+function askLoan(){
+ basket={qty:{},zone:stockPlace,search:'',due:'',note:''}
  showPicker()
 }
 function selectedGear(){
